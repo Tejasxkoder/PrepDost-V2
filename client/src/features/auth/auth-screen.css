@@ -1,0 +1,38 @@
+.auth-slide-right {
+  animation: auth-in-right 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-slide-left {
+  animation: auth-in-left 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes auth-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes auth-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-32px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.auth-logo {
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.35),
+    0 10px 34px -6px rgba(var(--accent-rgb), 0.55),
+    0 0 70px rgba(var(--accent-rgb), 0.28);
+}
+
+.auth-submit {
+  background-image: linear-gradient(135deg, var(--accent), var(--accent-dim));
+  box-shadow: 0 10px 30px -10px rgba(var(--accent-rgb), 0.65);
+}
