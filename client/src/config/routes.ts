@@ -1,19 +1,21 @@
 import type { Route } from "next";
 
+const toRoute = (path: string): Route => path as Route;
+
 export const ROUTES = {
-  login: "/login",
-  signup: "/signup",
-  dashboard: "/dashboard",
-  interviews: "/interviews",
-  interview: (id: string) => `/interviews/${encodeURIComponent(id)}` as Route,
-  dsa: "/dsa",
-  problem: (slug: string) => `/dsa/${encodeURIComponent(slug)}` as Route,
-  voice: "/voice",
-  voiceSession: (id: string) => `/voice/${encodeURIComponent(id)}` as Route,
-  companies: "/companies",
-  company: (slug: string) => `/companies/${encodeURIComponent(slug)}` as Route,
-  settings: "/settings",
-  profile: "/profile",
+  login: toRoute("/login"),
+  signup: toRoute("/signup"),
+  dashboard: toRoute("/dashboard"),
+  interviews: toRoute("/interviews"),
+  interview: (id: string) => toRoute(`/interviews/${encodeURIComponent(id)}`),
+  dsa: toRoute("/dsa"),
+  problem: (slug: string) => toRoute(`/dsa/${encodeURIComponent(slug)}`),
+  voice: toRoute("/voice"),
+  voiceSession: (id: string) => toRoute(`/voice/${encodeURIComponent(id)}`),
+  companies: toRoute("/companies"),
+  company: (slug: string) => toRoute(`/companies/${encodeURIComponent(slug)}`),
+  settings: toRoute("/settings"),
+  profile: toRoute("/profile"),
 } as const satisfies Record<string, Route | ((arg: string) => Route)>;
 
 /** Only allow same-origin relative redirects (prevents open-redirect via ?next=). */
