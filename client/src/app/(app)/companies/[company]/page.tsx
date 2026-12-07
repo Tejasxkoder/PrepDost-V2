@@ -7,4 +7,3 @@ export default async function CompanyPage({ params }: { params: Promise<{ compan
   const { company } = await params;
   return <CompanyDetail slug={company} />;
 }
-
