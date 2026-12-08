@@ -1,6 +1,11 @@
 # PrepDost
 
-AI-powered interview prep: text and **voice** mock interviews with a scored report, a browser DSA workspace (Monaco editor, hidden-test judge, AI code review), company-wise prep, and a dashboard with GitHub / LeetCode activity.
+<p align="center">
+  <img alt="Open source — contributions welcome" src="https://img.shields.io/badge/Open%20Source-Contributions%20welcome-2ea44f?style=for-the-badge">
+  <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge"></a>
+</p>
+
+PrepDost is an interview-preparation platform featuring text and **voice** mock interviews with a scored report, a browser DSA workspace (Monaco editor, hidden-test judge, AI code review), company-wise prep, and a dashboard with GitHub / LeetCode activity.
 
 ```
 client/   Next.js 16 · React 19 · TypeScript · Tailwind v4 · TanStack Query   (BFF proxy, httpOnly cookie session)
@@ -72,10 +77,11 @@ Plain MongoDB works too: `docker compose exec mongo mongosh prepdost --eval 'db.
 
 ## Quality gates
 
-| Where     | Command                                                                  |
-| --------- | ------------------------------------------------------------------------ |
-| `client/` | `npm run validate` (typecheck, eslint, vitest, build) · `npm run format:check` |
-| `server/` | `npm run typecheck` · `npm run build`                                    |
+| Where           | Command                                                                        |
+| --------------- | ------------------------------------------------------------------------------ |
+| repository root | `npm run typecheck` (client and server)                                        |
+| `client/`       | `npm run validate` (typecheck, eslint, vitest, build) · `npm run format:check` |
+| `server/`       | `npm run typecheck` · `npm run build`                                          |
 
 CI (`.github/workflows/ci.yml`) runs both on every PR; CD (`cd.yml`) ships `main` to a VPS behind Caddy with automatic HTTPS.
 
@@ -84,6 +90,12 @@ CI (`.github/workflows/ci.yml`) runs both on every PR; CD (`cd.yml`) ships `main
 - `ARCHITECTURE.md` — stack, request flow (BFF + cookie auth), folder map, backend contract, phases
 - `DEPLOYMENT.md` — Vercel + Railway + Atlas, or Docker + Caddy + GitHub Actions on a VPS (SSL included)
 - `BACKEND_CHANGES.md` — what was added to the original API and why
+
+## Contributing
+
+PrepDost welcomes contributions from the open-source community. Contributors can report bugs, suggest improvements, or submit focused pull requests. Changes should preserve existing behavior unless a change is intentional and clearly described.
+
+Before submitting a pull request, contributors are encouraged to explain the motivation, include relevant tests, and run the quality gates above. The setup commands above cover both the client and server.
 
 ## Layout notes
 
