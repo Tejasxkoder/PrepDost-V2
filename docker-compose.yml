@@ -1,0 +1,74 @@
+# Whole stack on one machine:  cp .env.example .env  →  fill the keys  →  docker compose up --build
+# Then seed the problems once:  docker compose exec server node dist/scripts/seed.js
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Only rate-limit counters live here: nothing is written to disk and memory is capped.
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    # a deploy waits this long for running requests (AI replies take up to 60 s) before stopping the container
+    stop_grace_period: 80s
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGODB_URI: mongodb://mongo:27017
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ chars) in .env}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?set OPENROUTER_API_KEY in .env}
+      DEEPGRAM_API_KEY: ${DEEPGRAM_API_KEY:?set DEEPGRAM_API_KEY in .env}
+      JUDGE0_URL: ${JUDGE0_URL:-https://judge0-ce.p.rapidapi.com}
+      JUDGE0_API_KEY: ${JUDGE0_API_KEY:?set JUDGE0_API_KEY in .env}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      # Email codes (sign-up verification, password reset). With no SMTP_* set they are printed in the
+      # server log instead:  docker compose logs -f server
+      EMAIL_TO_CONSOLE: ${EMAIL_TO_CONSOLE:-true}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-PrepDost <no-reply@localhost>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    # not published: only the client container talks to it
+
+  client:
+    build:
+      context: ./client
+      args:
+        NEXT_PUBLIC_USE_MOCKS: "false"
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      BACKEND_URL: http://server:5000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-} # read when /login renders, not at build time
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo-data:
