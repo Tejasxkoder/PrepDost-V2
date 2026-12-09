@@ -57,6 +57,20 @@ describe("<InterviewsView />", () => {
 });
 
 describe("<ChatRoom />", () => {
+  it("bottom-aligns messages within the available conversation space", async () => {
+    const { interviewId } = await mockInterviewsApi.create({ type: "behavioral" });
+    const { container } = renderApp(<ChatRoom id={interviewId} />);
+
+    await screen.findByText(/Let's begin/);
+
+    const conversation = container.querySelector('[aria-live="polite"]');
+    expect(conversation).toHaveClass("flex", "flex-1", "flex-col", "justify-end");
+    expect(conversation?.parentElement).toHaveClass(
+      "min-h-[calc(100dvh-16rem)]",
+      "shell:min-h-[calc(100dvh-11rem)]",
+    );
+  });
+
   it("full interview: answer until the server completes it, then shows the scored report", async () => {
     const user = userEvent.setup();
     const { interviewId } = await mockInterviewsApi.create({ type: "behavioral" });
