@@ -75,7 +75,7 @@ export function ChatRoom({ id }: { id: string }) {
   };
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
+    <div className="mx-auto flex min-h-[calc(100dvh-16rem)] max-w-3xl flex-col gap-5 shell:min-h-[calc(100dvh-11rem)]">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href={ROUTES.interviews} aria-label="Back to interviews">
@@ -119,7 +119,7 @@ export function ChatRoom({ id }: { id: string }) {
         </div>
       ) : null}
 
-      <div className="space-y-4" aria-live="polite">
+      <div className="flex flex-1 flex-col justify-end space-y-4" aria-live="polite">
         {interview.messages.map((message, i) => (
           <Bubble key={`${i}-${message.role}`} message={message} />
         ))}
