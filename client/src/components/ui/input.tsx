@@ -2,9 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface InputProps extends ComponentProps<"input"> {
-  /** Decorative icon rendered inside the left edge. */
   icon?: ReactNode;
-  /** Interactive element rendered inside the right edge (e.g. show/hide password). */
   trailing?: ReactNode;
   invalid?: boolean;
 }

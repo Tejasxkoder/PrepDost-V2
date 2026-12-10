@@ -1,7 +1,6 @@
 import { clsx } from "clsx";
 import type { VoiceKey } from "../content";
 
-/** The animated interviewer avatar. State only drives CSS (glow, mouth, thinking dots, ears). */
 export function AvatarBot({ state, className }: { state: VoiceKey; className?: string }) {
   return (
     <div className={clsx("bot", className)} data-state={state} aria-hidden="true">

@@ -23,11 +23,6 @@ interface Notice {
   email: string;
 }
 
-/**
- * /login and /signup share this screen. Switching tabs swaps the form without a page load and keeps
- * the address bar in step, so both URLs (and `?next=`) still work as deep links. The email-code and
- * password-reset steps live in the same card, so they need no routes of their own.
- */
 export function AuthScreen({
   initialMode,
   next,

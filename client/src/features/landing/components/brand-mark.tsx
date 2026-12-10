@@ -2,7 +2,6 @@ import { clsx } from "clsx";
 import Image from "next/image";
 import { SITE } from "@/config/site";
 
-/** Logo tile + wordmark, used inside an <a className="brand">. */
 export function BrandMark({ small = false }: { small?: boolean }) {
   return (
     <>

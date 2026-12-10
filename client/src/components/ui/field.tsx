@@ -4,7 +4,6 @@ interface FieldProps {
   label: string;
   htmlFor: string;
   error?: string;
-  /** Right-aligned element on the label row (e.g. "Forgot password?"). */
   aside?: ReactNode;
   children: ReactNode;
 }

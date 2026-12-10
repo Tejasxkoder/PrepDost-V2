@@ -10,7 +10,6 @@ interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-/** Pill-style single choice (difficulty, status filters, …). Behaves as a radio group. */
 export function Segmented<T extends string>({
   value,
   onChange,

@@ -13,7 +13,6 @@ const LINES = TAGLINE.map((line, lineIndex) => {
   return line.map((word, wordIndex) => ({ word, index: offset + wordIndex }));
 });
 
-/** Lights up (fades in) the first time the word scrolls into the reading zone. */
 function Word({
   index,
   highlight,

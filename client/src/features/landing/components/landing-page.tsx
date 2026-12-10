@@ -12,7 +12,6 @@ import { Tagline } from "./tagline";
 import { UnderTheHood } from "./under-the-hood";
 import { VoiceSection } from "./voice-section";
 
-/** The public marketing page shown at `/` to logged-out visitors. */
 export function LandingPage() {
   return (
     <div className="pd-landing">
