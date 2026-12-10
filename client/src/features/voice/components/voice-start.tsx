@@ -11,12 +11,7 @@ import { toCreateInput, type InterviewSetupValues } from "@/features/interviews/
 import { ROUTES } from "@/config/routes";
 import { getErrorMessage } from "@/lib/api/errors";
 import { useStartVoiceInterview } from "../hooks";
-import {
-  getPersona,
-  SPECIALTY_LABEL,
-  setPreferredVoice,
-  usePreferredVoice,
-} from "../personas";
+import { getPersona, SPECIALTY_LABEL, setPreferredVoice, usePreferredVoice } from "../personas";
 import { useVoiceStore } from "../store";
 import { VoiceOrb } from "./prepdost-voice-orb";
 import { VoicePersonaPicker } from "./voice-persona-picker";

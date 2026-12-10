@@ -49,7 +49,9 @@ const httpVoiceApi: VoiceApi = {
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ voice, text }),
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : AbortSignal.timeout(20_000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(20_000)])
+        : AbortSignal.timeout(20_000),
     });
     if (!response.ok) {
       throw new ApiError(`Couldn't preview voice (${response.status})`, response.status);

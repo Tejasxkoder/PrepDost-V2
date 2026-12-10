@@ -36,10 +36,7 @@ export function VoiceOrb({
 }: PrepDostVoiceOrbProps) {
   const persona = VOICE_PERSONAS.find((candidate) => candidate.orbStyle === style);
   const kind = orbForMode(persona?.id ?? VOICE_PERSONAS[0]!.id);
-  const getLevel = useCallback(
-    () => Math.min(1, Math.max(0, levelRef?.current ?? 0)),
-    [levelRef],
-  );
+  const getLevel = useCallback(() => Math.min(1, Math.max(0, levelRef?.current ?? 0)), [levelRef]);
 
   return (
     <div

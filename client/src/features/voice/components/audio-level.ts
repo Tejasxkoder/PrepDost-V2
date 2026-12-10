@@ -9,22 +9,31 @@ export interface LevelMeterOptions {
 
 type AudioContextCtor = typeof AudioContext;
 
-const elementSources = new WeakMap<HTMLMediaElement, { ctx: AudioContext; node: MediaElementAudioSourceNode }>();
+const elementSources = new WeakMap<
+  HTMLMediaElement,
+  { ctx: AudioContext; node: MediaElementAudioSourceNode }
+>();
 
 function getAudioContextCtor(): AudioContextCtor {
-  const w = window as unknown as { AudioContext?: AudioContextCtor; webkitAudioContext?: AudioContextCtor };
+  const w = window as unknown as {
+    AudioContext?: AudioContextCtor;
+    webkitAudioContext?: AudioContextCtor;
+  };
   const Ctor = w.AudioContext ?? w.webkitAudioContext;
-  if (!Ctor) throw new Error('Web Audio is not supported in this browser');
+  if (!Ctor) throw new Error("Web Audio is not supported in this browser");
   return Ctor;
 }
 
-export function createLevelMeter(source: MediaStream | HTMLMediaElement, options: LevelMeterOptions = {}): LevelMeter {
+export function createLevelMeter(
+  source: MediaStream | HTMLMediaElement,
+  options: LevelMeterOptions = {},
+): LevelMeter {
   const gain = options.gain ?? 6;
   const Ctor = getAudioContextCtor();
 
   let ctx: AudioContext;
   let node: AudioNode;
-  const isStream = typeof MediaStream !== 'undefined' && source instanceof MediaStream;
+  const isStream = typeof MediaStream !== "undefined" && source instanceof MediaStream;
 
   if (isStream) {
     ctx = new Ctor();
@@ -47,7 +56,7 @@ export function createLevelMeter(source: MediaStream | HTMLMediaElement, options
   analyser.fftSize = 512;
   analyser.smoothingTimeConstant = 0;
   node.connect(analyser);
-  if (ctx.state === 'suspended') void ctx.resume();
+  if (ctx.state === "suspended") void ctx.resume();
 
   const buf = new Float32Array(analyser.fftSize);
   let stopped = false;

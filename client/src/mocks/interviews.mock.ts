@@ -144,9 +144,7 @@ export const mockInterviewsApi: InterviewsApi = {
       difficulty: input.difficulty ?? "medium",
       status: "in-progress",
       voice: input.voice ?? "aura-2-thalia-en",
-      ...(input.type === "technical" && input.techStack
-        ? { techStack: input.techStack }
-        : {}),
+      ...(input.type === "technical" && input.techStack ? { techStack: input.techStack } : {}),
       messages: [
         message("assistant", `Hi! I'm your interviewer today. Let's begin.\n\n${opening}`),
       ],

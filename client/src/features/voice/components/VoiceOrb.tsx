@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { createOrb } from './orb-engine';
-import type { OrbController, OrbKind, OrbState } from './orb-engine';
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
+import { createOrb } from "./orb-engine";
+import type { OrbController, OrbKind, OrbState } from "./orb-engine";
 
 export interface VoiceOrbProps {
   kind: OrbKind;
@@ -19,7 +19,7 @@ export interface VoiceOrbProps {
 
 export function VoiceOrb({
   kind,
-  state = 'idle',
+  state = "idle",
   level = null,
   size = 320,
   paused = false,
@@ -45,8 +45,12 @@ export function VoiceOrb({
     };
   }, [kind, dpr]);
 
-  useEffect(() => { ctlRef.current?.setState(state); }, [state, kind, dpr]);
-  useEffect(() => { ctlRef.current?.setLevel(level); }, [level, kind, dpr]);
+  useEffect(() => {
+    ctlRef.current?.setState(state);
+  }, [state, kind, dpr]);
+  useEffect(() => {
+    ctlRef.current?.setLevel(level);
+  }, [level, kind, dpr]);
   useEffect(() => {
     pauseFlags.current.manual = paused;
     ctlRef.current?.setPaused(paused || pauseFlags.current.offscreen);
@@ -54,7 +58,7 @@ export function VoiceOrb({
 
   useEffect(() => {
     const el = canvasRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver((entries) => {
       const entry = entries[entries.length - 1];
       if (!entry) return;
@@ -70,24 +74,25 @@ export function VoiceOrb({
     return (
       <div
         className={className}
-        role={label ? 'img' : undefined}
+        role={label ? "img" : undefined}
         aria-label={label}
         aria-hidden={label ? undefined : true}
         style={{
           width: size,
           height: size,
-          display: 'grid',
-          placeItems: 'center',
+          display: "grid",
+          placeItems: "center",
           ...style,
         }}
       >
         <div
           style={{
-            width: '60%',
-            height: '60%',
-            borderRadius: '50%',
-            background: 'radial-gradient(circle at 35% 30%, #fff 0%, #a78bfa 25%, #6d28d9 60%, transparent 72%)',
-            filter: 'blur(1px)',
+            width: "60%",
+            height: "60%",
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle at 35% 30%, #fff 0%, #a78bfa 25%, #6d28d9 60%, transparent 72%)",
+            filter: "blur(1px)",
           }}
         />
       </div>
@@ -98,10 +103,10 @@ export function VoiceOrb({
     <canvas
       ref={canvasRef}
       className={className}
-      role={label ? 'img' : undefined}
+      role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      style={{ width: size, height: size, display: 'block', ...style }}
+      style={{ width: size, height: size, display: "block", ...style }}
     />
   );
 }

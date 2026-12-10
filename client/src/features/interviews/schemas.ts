@@ -99,20 +99,22 @@ export interface CreateInterviewInput {
 }
 
 /** Everything the setup form edits. */
-export const interviewSetupSchema = z.object({
-  type: interviewTypeSchema,
-  company: z.string().trim().max(100, "Company name is too long"),
-  difficulty: difficultySchema,
-  techStack: z.string().trim().max(160, "Tech stack is too long").optional(),
-}).superRefine((values, context) => {
-  if (values.type === "technical" && !values.techStack) {
-    context.addIssue({
-      code: "custom",
-      path: ["techStack"],
-      message: "Add your tech stack for targeted questions.",
-    });
-  }
-});
+export const interviewSetupSchema = z
+  .object({
+    type: interviewTypeSchema,
+    company: z.string().trim().max(100, "Company name is too long"),
+    difficulty: difficultySchema,
+    techStack: z.string().trim().max(160, "Tech stack is too long").optional(),
+  })
+  .superRefine((values, context) => {
+    if (values.type === "technical" && !values.techStack) {
+      context.addIssue({
+        code: "custom",
+        path: ["techStack"],
+        message: "Add your tech stack for targeted questions.",
+      });
+    }
+  });
 export type InterviewSetupValues = z.infer<typeof interviewSetupSchema>;
 
 /** "" → "General", as the backend defaults it. */

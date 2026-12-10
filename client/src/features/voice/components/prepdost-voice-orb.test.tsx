@@ -54,9 +54,7 @@ describe("PrepDost voice orb adapter", () => {
 
   it("keeps the original synthetic animation when no audio meter is attached", () => {
     const persona = VOICE_PERSONAS[0]!;
-    render(
-      <VoiceOrb style={persona.orbStyle} palette={persona.palette} state="speaking" />,
-    );
+    render(<VoiceOrb style={persona.orbStyle} palette={persona.palette} state="speaking" />);
 
     expect(screen.getByTestId("engine-orb")).toHaveAttribute("data-level", "simulated");
   });
