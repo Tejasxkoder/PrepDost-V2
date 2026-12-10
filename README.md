@@ -34,6 +34,8 @@ cp .env.example .env.local && npm ci && npm run dev               # http://local
 
 **No backend / no keys (demo)** — in `client/.env.local` set `NEXT_PUBLIC_USE_MOCKS=true`, then sign in with `demo@prepdost.dev` / `Demo@1234`. Interviewer replies, grading and the voice transcript are scripted in this mode (email codes are always `123456`).
 
+Signed-in users can suggest interview questions from **Company Prep**. To receive suggestions, configure `CONTRIBUTION_INBOX` and SMTP settings in the backend environment; suggestions are emailed and are not stored in PrepDost. The form cannot deliver in demo/mock mode or without SMTP.
+
 ## Accounts and security
 
 | Feature | How it works |

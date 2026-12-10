@@ -31,6 +31,10 @@ describe("<InterviewsView />", () => {
 
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: /Technical/ }));
+    await user.type(
+      within(dialog).getByLabelText(/Technology stack/i),
+      "React, TypeScript, Node.js",
+    );
     await user.type(within(dialog).getByLabelText(/Target company/i), "Razorpay");
     await user.click(within(dialog).getByRole("radio", { name: "Hard" }));
     await user.click(within(dialog).getByRole("button", { name: "Start interview" }));
@@ -39,7 +43,15 @@ describe("<InterviewsView />", () => {
       expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/interviews\/mock-int-1$/)),
     );
     const [created] = await mockInterviewsApi.list();
-    expect(created).toMatchObject({ type: "technical", company: "Razorpay", difficulty: "hard" });
+    expect(created).toMatchObject({
+      type: "technical",
+      company: "Razorpay",
+      difficulty: "hard",
+      techStack: "React, TypeScript, Node.js",
+    });
+    expect((await mockInterviewsApi.get("mock-int-1")).messages[0]?.content).toContain(
+      "React, TypeScript, Node.js",
+    );
   });
 
   it("lists existing interviews and filters by status", async () => {

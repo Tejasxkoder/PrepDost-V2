@@ -2,10 +2,7 @@ import type { Response, NextFunction } from "express";
 import type { AuthRequest } from "../middlewares/auth.middleware.js";
 
 import * as interviewVoiceService from "../services/interview-voice.service.js";
-import type {
-  InterviewType,
-  Difficulty,
-} from "../models/interview.model.js";
+import { createInterviewSchema } from "../schemas/interview.schema.js";
 
 import { logger } from "../utils/logger.js";
 
@@ -25,41 +22,29 @@ export async function startVoiceInterviewController(
       return;
     }
 
-    const {
-      type,
-      company,
-      difficulty,
-      voice,
-    } = req.body as {
-      type?: InterviewType;
-      company?: string;
-      difficulty?: Difficulty;
-      voice?: string;
-    };
-
-    if (!type) {
+    const validation = createInterviewSchema.safeParse(req.body);
+    if (!validation.success) {
       res.status(400).json({
         success: false,
-        message: "Interview type is required",
+        message: "Validation failed",
       });
       return;
     }
+    const { voice, ...interviewInput } = validation.data;
 
     logger.info(
       "api.interview.voice",
       "Starting voice interview",
       {
         userId,
-        type,
+        type: interviewInput.type,
       }
     );
 
     const result = await interviewVoiceService.startVoiceInterview(
       {
         userId,
-        type,
-        company,
-        difficulty,
+        ...interviewInput,
       },
       voice
     );

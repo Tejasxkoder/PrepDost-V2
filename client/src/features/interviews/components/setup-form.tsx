@@ -22,14 +22,18 @@ export function SetupForm({ defaults, submitLabel, pending, onSubmit, onCancel }
     type: defaults?.type ?? "behavioral",
     company: defaults?.company ?? "",
     difficulty: defaults?.difficulty ?? "medium",
+    techStack: defaults?.techStack ?? "",
   });
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<{ field?: string; message: string }>();
   const companies = useCompanies();
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     const parsed = interviewSetupSchema.safeParse(values);
-    if (!parsed.success) return setError(parsed.error.issues[0]?.message);
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      return setError({ field: issue?.path[0]?.toString(), message: issue?.message ?? "Check your details." });
+    }
     setError(undefined);
     onSubmit(parsed.data);
   };
@@ -76,7 +80,7 @@ export function SetupForm({ defaults, submitLabel, pending, onSubmit, onCancel }
           maxLength={100}
           placeholder="e.g. Google, Razorpay… or leave blank"
           autoComplete="off"
-          aria-invalid={!!error}
+          aria-invalid={error?.field === "company"}
           className="w-full rounded-sm border border-border bg-surface-strong px-3.5 py-[11px] text-sm text-fg transition-colors outline-none placeholder:text-fg-subtle focus:border-accent/60"
         />
         <datalist id="setup-company-options">
@@ -84,12 +88,45 @@ export function SetupForm({ defaults, submitLabel, pending, onSubmit, onCancel }
             <option key={company.slug} value={company.name} />
           ))}
         </datalist>
-        {error ? (
+        {error?.field === "company" ? (
           <p role="alert" className="mt-1.5 text-xs text-rose">
-            {error}
+            {error.message}
           </p>
         ) : null}
       </div>
+
+      {values.type === "technical" ? (
+        <div>
+          <label htmlFor="setup-tech-stack" className="mb-2 block text-[12.5px] text-fg-subtle">
+            Technology stack <span className="text-fg-subtle/70">(required)</span>
+          </label>
+          <input
+            id="setup-tech-stack"
+            value={values.techStack ?? ""}
+            onChange={(e) => setValues((v) => ({ ...v, techStack: e.target.value }))}
+            maxLength={160}
+            required
+            placeholder="e.g. React, TypeScript, Node.js, PostgreSQL"
+            autoComplete="off"
+            aria-invalid={error?.field === "techStack"}
+            className="w-full rounded-sm border border-border bg-surface-strong px-3.5 py-[11px] text-sm text-fg transition-colors outline-none placeholder:text-fg-subtle focus:border-accent/60"
+          />
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-subtle">
+            Questions will focus on these technologies and how they work together.
+          </p>
+          {error?.field === "techStack" ? (
+            <p role="alert" className="mt-1.5 text-xs text-rose">
+              {error.message}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+
+      {error && error.field !== "company" && error.field !== "techStack" ? (
+        <p role="alert" className="text-xs text-rose">
+          {error.message}
+        </p>
+      ) : null}
 
       <div>
         <p className="mb-2 text-[12.5px] text-fg-subtle">Difficulty</p>

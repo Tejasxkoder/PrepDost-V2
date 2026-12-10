@@ -18,7 +18,8 @@ export function useSendVoiceAnswer(id: string) {
   const key = interviewKeys.detail(id);
 
   return useMutation({
-    mutationFn: (audio: Blob) => voiceApi.sendAnswer(id, audio),
+    mutationFn: ({ audio, voice }: { audio: Blob; voice?: string }) =>
+      voiceApi.sendAnswer(id, audio, voice),
     onSuccess: (turn) => {
       const current = queryClient.getQueryData<InterviewDetail>(key);
       const now = new Date().toISOString();

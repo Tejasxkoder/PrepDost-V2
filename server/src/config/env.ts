@@ -48,6 +48,12 @@ const envSchema = z
 
     MAIL_FROM: z.string().optional(),
 
+    CONTRIBUTION_INBOX: z.preprocess(
+      (value) =>
+        typeof value === "string" && value.trim() === "" ? undefined : value,
+      z.string().trim().email().optional()
+    ),
+
     EMAIL_TO_CONSOLE: z.string().optional(),
   })
   .superRefine((env, ctx) => {

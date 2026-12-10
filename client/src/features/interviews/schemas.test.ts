@@ -3,6 +3,7 @@ import { applyTurn } from "./hooks";
 import {
   chatResultSchema,
   interviewDetailSchema,
+  interviewSetupSchema,
   interviewSummarySchema,
   toCreateInput,
 } from "./schemas";
@@ -47,6 +48,49 @@ describe("interview schemas (backend contract)", () => {
 
   it("blank company becomes General, as the server defaults it", () => {
     expect(toCreateInput({ type: "dsa", company: "", difficulty: "easy" })).toEqual({
+      type: "dsa",
+      company: "General",
+      difficulty: "easy",
+    });
+  });
+
+  it("requires a bounded stack for Technical interviews and forwards it", () => {
+    expect(
+      interviewSetupSchema.safeParse({
+        type: "technical",
+        company: "",
+        difficulty: "medium",
+      }).success,
+    ).toBe(false);
+
+    const values = interviewSetupSchema.parse({
+      type: "technical",
+      company: "",
+      difficulty: "medium",
+      techStack: "  React, TypeScript, Node.js  ",
+    });
+
+    expect(values.techStack).toBe("React, TypeScript, Node.js");
+    expect(toCreateInput(values)).toMatchObject({
+      type: "technical",
+      techStack: "React, TypeScript, Node.js",
+    });
+    expect(
+      interviewSetupSchema.safeParse({
+        ...values,
+        techStack: "x".repeat(161),
+      }).success,
+    ).toBe(false);
+  });
+
+  it("does not require or send a stack for other interview types", () => {
+    const values = interviewSetupSchema.parse({
+      type: "dsa",
+      company: "",
+      difficulty: "easy",
+    });
+
+    expect(toCreateInput(values)).toEqual({
       type: "dsa",
       company: "General",
       difficulty: "easy",

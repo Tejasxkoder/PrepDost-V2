@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "dev": "node scripts/dev.mjs",
     "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck"
   },
   "dependencies": {

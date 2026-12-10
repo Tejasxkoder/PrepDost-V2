@@ -1,6 +1,7 @@
 import type { VoiceApi } from "@/features/voice/api";
+import { VOICE_PERSONAS } from "@/features/voice/personas";
 import { delay } from "./delay";
-import { mockInterviewsApi } from "./interviews.mock";
+import { mockInterviewsApi, mockVoiceChat } from "./interviews.mock";
 
 /**
  * No speech services in mock mode. The interviewer's "voice" is a silent clip whose length matches
@@ -53,12 +54,30 @@ export const mockVoiceApi: VoiceApi = {
     const detail = await mockInterviewsApi.get(interviewId);
     const answered = detail.messages.filter((m) => m.role === "user").length;
     const transcript = SCRIPTED_ANSWERS[answered % SCRIPTED_ANSWERS.length]!;
-    const turn = await mockInterviewsApi.chat(interviewId, transcript);
+    const turn = await mockVoiceChat(interviewId, transcript);
     return {
       ...turn,
       transcript,
       audioBase64: silentWav(turn.message),
       audioMimeType: "audio/wav",
     };
+  },
+  async listVoices() {
+    await delay(120);
+    return VOICE_PERSONAS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      gender: p.gender,
+      accent: p.accent,
+      role: p.role,
+      trait: p.trait,
+      orbStyle: p.orbStyle,
+      personality: p.personality,
+      previewText: p.previewText,
+    }));
+  },
+  async previewVoice() {
+    await delay(250);
+    return null;
   },
 };

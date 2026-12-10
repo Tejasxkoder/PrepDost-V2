@@ -2,6 +2,7 @@ import {
   createInterview,
   sendMessage,
 } from "./interview.service.js";
+import { MAX_VOICE_INTERVIEW_MESSAGES } from "./ai.service.js";
 
 import {
   transcribeInterviewAnswer,
@@ -24,6 +25,7 @@ interface StartVoiceInterviewInput {
   type: InterviewType;
   company?: string;
   difficulty?: Difficulty;
+  techStack?: string;
 }
 
 type SendMessageResult = Awaited<ReturnType<typeof sendMessage>>;
@@ -55,11 +57,14 @@ export async function startVoiceInterview(
     }
   );
 
-  const result = await createInterview(input);
+  const result = await createInterview({
+    ...input,
+    voice,
+  }, MAX_VOICE_INTERVIEW_MESSAGES);
 
   const audioBuffer = await generateInterviewSpeech(
     result.message,
-    voice
+    result.voice
   );
 
   logger.info(
@@ -110,12 +115,14 @@ export async function sendVoiceMessage(
   const result = await sendMessage(
     interviewId,
     userId,
-    transcription.transcript
+    transcription.transcript,
+    options?.voice,
+    MAX_VOICE_INTERVIEW_MESSAGES
   );
 
   const audioBuffer = await generateInterviewSpeech(
     result.message,
-    options?.voice
+    result.voice
   );
 
   logger.info(

@@ -5,21 +5,38 @@ import {
   MAX_INTERVIEW_MESSAGES,
 } from "./ai.service.js"
 import type { InterviewType, Difficulty } from "../models/interview.model.js"
+import { resolveVoice } from "../types/voice.types.js"
 import { logActivity } from "./stats.service.js"
+
+export function resolvePromptVoice(voice?: string): string | undefined {
+  return voice ? resolveVoice(voice) : undefined
+}
 
 interface CreateInterviewInput {
   userId: string
   type: InterviewType
   company?: string
   difficulty?: Difficulty
+  voice?: string
+  techStack?: string
 }
 
-export const createInterview = async (input: CreateInterviewInput) => {
+export const createInterview = async (
+  input: CreateInterviewInput,
+  maxMessages = MAX_INTERVIEW_MESSAGES
+) => {
+  const voice = resolveVoice(input.voice)
+  const promptVoice = resolvePromptVoice(input.voice)
+
   const interview = await InterviewModel.create({
     user: input.userId,
     type: input.type,
     company: input.company || "General",
     difficulty: input.difficulty || "medium",
+    voice,
+    ...(input.type === "technical" && input.techStack
+      ? { techStack: input.techStack }
+      : {}),
     messages: [],
   })
 
@@ -27,7 +44,10 @@ export const createInterview = async (input: CreateInterviewInput) => {
     interview.type,
     interview.company,
     interview.difficulty,
-    []
+    [],
+    promptVoice,
+    interview.techStack,
+    maxMessages
   )
 
   interview.messages.push({
@@ -49,6 +69,7 @@ export const createInterview = async (input: CreateInterviewInput) => {
     type: interview.type,
     company: interview.company,
     difficulty: interview.difficulty,
+    voice,
   }
 
 }
@@ -56,7 +77,9 @@ export const createInterview = async (input: CreateInterviewInput) => {
 export const sendMessage = async (
   interviewId: string,
   userId: string,
-  userMessage: string
+  userMessage: string,
+  voiceOverride?: string,
+  maxMessages = MAX_INTERVIEW_MESSAGES
 ) => {
   const interview = await InterviewModel.findOne({
     _id: interviewId,
@@ -66,6 +89,12 @@ export const sendMessage = async (
   if (!interview) throw new Error("Interview not found")
   if (interview.status === "completed") throw new Error("Interview already completed")
   if (interview.status === "abandoned") throw new Error("Interview was abandoned")
+
+  const voice = voiceOverride ? resolveVoice(voiceOverride) : resolveVoice(interview.voice)
+  const promptVoice = resolvePromptVoice(voiceOverride)
+  if (voiceOverride && interview.voice !== voice) {
+    interview.voice = voice
+  }
 
   interview.messages.push({
     role: "user",
@@ -77,7 +106,10 @@ export const sendMessage = async (
     interview.type,
     interview.company,
     interview.difficulty,
-    interview.messages
+    interview.messages,
+    promptVoice,
+    interview.techStack,
+    maxMessages
   )
 
   interview.messages.push({
@@ -90,7 +122,7 @@ export const sendMessage = async (
 
   const isComplete =
     aiResponse.isComplete ||
-    interview.messages.length >= MAX_INTERVIEW_MESSAGES
+    interview.messages.length >= maxMessages
 
   let feedback = null
 
@@ -124,6 +156,7 @@ export const sendMessage = async (
     message: aiResponse.message,
     isComplete,
     feedback: isComplete ? feedback : null,
+    voice,
   }
 }
 

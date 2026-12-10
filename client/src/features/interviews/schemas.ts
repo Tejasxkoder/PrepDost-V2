@@ -20,6 +20,8 @@ export const INTERVIEW_TYPE_LABEL: Record<InterviewType, string> = {
 
 /** The server ends an interview after this many messages (both sides) and writes the feedback. */
 export const INTERVIEW_MESSAGE_LIMIT = 10;
+export const VOICE_INTERVIEW_QUESTION_LIMIT = 7;
+export const VOICE_INTERVIEW_MESSAGE_LIMIT = VOICE_INTERVIEW_QUESTION_LIMIT * 2;
 
 export const interviewStatusSchema = z.enum(["in-progress", "completed", "abandoned"]);
 export type InterviewStatus = z.infer<typeof interviewStatusSchema>;
@@ -49,6 +51,8 @@ const baseFields = {
   company: z.string().default("General"),
   difficulty: difficultySchema,
   status: interviewStatusSchema,
+  voice: z.string().optional(),
+  techStack: z.string().optional(),
   totalMessages: z.number().default(0),
   durationMinutes: z.number().nullish(),
   feedback: feedbackSchema.nullish(),
@@ -74,6 +78,7 @@ export const createInterviewResultSchema = z.object({
   type: interviewTypeSchema,
   company: z.string(),
   difficulty: difficultySchema,
+  voice: z.string().optional(),
 });
 export type CreateInterviewResult = z.infer<typeof createInterviewResultSchema>;
 
@@ -81,6 +86,7 @@ export const chatResultSchema = z.object({
   message: z.string(),
   isComplete: z.boolean().default(false),
   feedback: feedbackSchema.nullish(),
+  voice: z.string().optional(),
 });
 export type ChatResult = z.infer<typeof chatResultSchema>;
 
@@ -88,6 +94,8 @@ export interface CreateInterviewInput {
   type: InterviewType;
   company?: string;
   difficulty?: z.infer<typeof difficultySchema>;
+  voice?: string;
+  techStack?: string;
 }
 
 /** Everything the setup form edits. */
@@ -95,10 +103,26 @@ export const interviewSetupSchema = z.object({
   type: interviewTypeSchema,
   company: z.string().trim().max(100, "Company name is too long"),
   difficulty: difficultySchema,
+  techStack: z.string().trim().max(160, "Tech stack is too long").optional(),
+}).superRefine((values, context) => {
+  if (values.type === "technical" && !values.techStack) {
+    context.addIssue({
+      code: "custom",
+      path: ["techStack"],
+      message: "Add your tech stack for targeted questions.",
+    });
+  }
 });
 export type InterviewSetupValues = z.infer<typeof interviewSetupSchema>;
 
 /** "" → "General", as the backend defaults it. */
 export function toCreateInput(values: InterviewSetupValues): CreateInterviewInput {
-  return { type: values.type, difficulty: values.difficulty, company: values.company || "General" };
+  return {
+    type: values.type,
+    difficulty: values.difficulty,
+    company: values.company || "General",
+    ...(values.type === "technical" && values.techStack?.trim()
+      ? { techStack: values.techStack.trim() }
+      : {}),
+  };
 }
