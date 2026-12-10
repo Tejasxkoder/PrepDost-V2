@@ -139,8 +139,7 @@ export function VoicePersonaPicker({
           {SPECIALTY_FILTERS.map((option) => {
             const active = specialtyFilter === option.value;
             const count = VOICE_PERSONAS.filter(
-              (persona) =>
-                option.value === "all" || persona.specialties.includes(option.value),
+              (persona) => option.value === "all" || persona.specialties.includes(option.value),
             ).length;
             return (
               <button

@@ -32,7 +32,10 @@ export function SetupForm({ defaults, submitLabel, pending, onSubmit, onCancel }
     const parsed = interviewSetupSchema.safeParse(values);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
-      return setError({ field: issue?.path[0]?.toString(), message: issue?.message ?? "Check your details." });
+      return setError({
+        field: issue?.path[0]?.toString(),
+        message: issue?.message ?? "Check your details.",
+      });
     }
     setError(undefined);
     onSubmit(parsed.data);

@@ -13,10 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { getErrorMessage } from "@/lib/api/errors";
 import { questionSuggestionApi } from "../question-suggestion-api";
-import {
-  questionSuggestionInputSchema,
-  type QuestionSuggestionInput,
-} from "../schemas";
+import { questionSuggestionInputSchema, type QuestionSuggestionInput } from "../schemas";
 
 const EMPTY_DRAFT: QuestionSuggestionInput = {
   company: "",

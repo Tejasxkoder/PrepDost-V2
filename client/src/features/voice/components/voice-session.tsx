@@ -237,9 +237,7 @@ export function VoiceSession({ id }: { id: string }) {
               }}
             />
             <span className="text-[12.5px] font-semibold">{persona.name} — AI Interviewer</span>
-            <span className="hidden text-[11.5px] text-fg-subtle sm:inline">
-              · {persona.trait}
-            </span>
+            <span className="hidden text-[11.5px] text-fg-subtle sm:inline">· {persona.trait}</span>
           </div>
         </div>
 
@@ -444,7 +442,6 @@ export function VoiceSession({ id }: { id: string }) {
         pending={abandon.isPending}
         onConfirm={endInterview}
       />
-
     </div>
   );
 }
