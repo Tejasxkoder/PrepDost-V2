@@ -2,6 +2,7 @@ import { Router } from "express"
 import {
   register,
   login,
+  googleLogin,
   verifyEmailHandler,
   resendVerificationHandler,
   forgotPasswordHandler,
@@ -15,6 +16,7 @@ const authRouter = Router()
 
 authRouter.post("/register", register)
 authRouter.post("/login", login)
+authRouter.post("/google", googleLogin)
 authRouter.post("/verify-email", verifyEmailHandler)
 authRouter.post("/resend-verification", resendVerificationHandler)
 authRouter.post("/forgot-password", forgotPasswordHandler)

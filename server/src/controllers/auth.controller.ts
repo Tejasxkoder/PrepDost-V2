@@ -15,6 +15,10 @@ import {
   emailSchema,
   resetPasswordSchema,
 } from "../services/auth.service.js"
+import {
+  googleSchema,
+  loginWithGoogle,
+} from "../services/google-auth.service.js"
 import { sendSuccess, sendError } from "../utils/response.utils.js"
 import { HttpError } from "../utils/http-error.js"
 import { logger } from "../utils/logger.js"
@@ -74,6 +78,22 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     sendSuccess(res, "Login successful", { user, token })
   } catch (error) {
     fail(res, error, "auth.login", "Login failed")
+  }
+}
+
+export const googleLogin = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const validation = googleSchema.safeParse(req.body)
+    if (!validation.success) {
+      sendError(res, "Validation failed", 400, fieldErrors(validation.error))
+      return
+    }
+
+    const { user, token } = await loginWithGoogle(validation.data.credential)
+
+    sendSuccess(res, "Google sign-in successful", { user, token })
+  } catch (error) {
+    fail(res, error, "auth.google", "Google sign-in failed")
   }
 }
 
