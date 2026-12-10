@@ -23,5 +23,4 @@ export function Badge({ className, tone, ...props }: BadgeProps) {
   return <span className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
-/** easy → accent, medium → amber, hard → rose (same mapping as the prototype). */
 export const DIFFICULTY_TONE = { easy: "accent", medium: "amber", hard: "rose" } as const;

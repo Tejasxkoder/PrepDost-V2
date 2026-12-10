@@ -10,10 +10,6 @@ const STATE_LABEL: Record<AvatarState, string> = {
   listening: "Interviewer is listening",
 };
 
-/**
- * The AI interviewer. Ring colour, orbit and ripples follow `state` (see voice-room.css);
- * the mouth moves while speaking and the eyes blink on their own.
- */
 export function InterviewerAvatar({
   state,
   size,

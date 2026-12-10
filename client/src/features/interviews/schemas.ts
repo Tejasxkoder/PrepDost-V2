@@ -59,19 +59,16 @@ const baseFields = {
   createdAt: z.string(),
 };
 
-/** `GET /interviews` rows (messages are omitted by the server). */
 export const interviewSummarySchema = z
   .object(baseFields)
   .transform(({ _id, ...rest }) => ({ id: _id, ...rest }));
 export type InterviewSummary = z.output<typeof interviewSummarySchema>;
 
-/** `GET /interviews/:id` */
 export const interviewDetailSchema = z
   .object({ ...baseFields, messages: z.array(messageSchema).default([]) })
   .transform(({ _id, ...rest }) => ({ id: _id, ...rest }));
 export type InterviewDetail = z.output<typeof interviewDetailSchema>;
 
-/** `POST /interviews` and the voice `start` share this core. */
 export const createInterviewResultSchema = z.object({
   interviewId: z.string(),
   message: z.string(),
@@ -98,7 +95,6 @@ export interface CreateInterviewInput {
   techStack?: string;
 }
 
-/** Everything the setup form edits. */
 export const interviewSetupSchema = z
   .object({
     type: interviewTypeSchema,
@@ -117,7 +113,6 @@ export const interviewSetupSchema = z
   });
 export type InterviewSetupValues = z.infer<typeof interviewSetupSchema>;
 
-/** "" → "General", as the backend defaults it. */
 export function toCreateInput(values: InterviewSetupValues): CreateInterviewInput {
   return {
     type: values.type,

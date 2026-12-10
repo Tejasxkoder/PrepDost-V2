@@ -2,7 +2,6 @@
 
 import { useId, useState } from "react";
 
-/** One accordion row. Rows open and close independently, like the prototype. */
 export function FaqItem({ question, answer }: { question: string; answer: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);

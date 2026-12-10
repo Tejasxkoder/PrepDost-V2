@@ -18,7 +18,6 @@ function renderToken(token: Token, index: number) {
   );
 }
 
-/** A static sample solution with a language switcher and a fake "Run tests" button. */
 export function CodeDemo() {
   const reduce = usePrefersReducedMotion();
   const later = useTimeouts();

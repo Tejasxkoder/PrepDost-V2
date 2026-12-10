@@ -18,7 +18,6 @@ const SESSION_KEY = "pd_mock_session";
 
 export const MOCK_DEMO_CREDENTIALS = { email: "demo@prepdost.dev", password: "Demo@1234" } as const;
 
-/** The only code the mock "emails"; shown as a hint on the OTP steps. */
 export const MOCK_OTP_CODE = "123456";
 const MAX_OTP_ATTEMPTS = 5;
 const ATTEMPTS_KEY = "pd_mock_otp_attempts";

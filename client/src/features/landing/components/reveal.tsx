@@ -15,7 +15,6 @@ interface RevealProps {
   [dataAttr: `data-${string}`]: string | undefined;
 }
 
-/** Fades and lifts its content in the first time it scrolls into view (adds `.in`). */
 export function Reveal({ as = "div", delay, className, children, ...rest }: RevealProps) {
   const [ref, seen] = useInView<HTMLElement>({ threshold: 0.14, rootMargin: "0px 0px -40px 0px" });
   // A cast, not an annotation: an annotation would be narrowed to the literal union and type `ref` as a div.

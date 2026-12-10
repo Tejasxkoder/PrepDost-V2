@@ -56,14 +56,12 @@ export function passwordStrength(value: string): 0 | 1 | 2 | 3 | 4 {
 export const authSessionSchema = z.object({ user: userSchema });
 export type AuthSession = z.infer<typeof authSessionSchema>;
 
-/** `POST /auth/register` — no user and no session until the email code is confirmed. */
 export const registerResultSchema = z.object({
   email: z.string(),
   requiresVerification: z.boolean(),
 });
 export type RegisterResult = z.infer<typeof registerResultSchema>;
 
-/** `POST /auth/resend-verification` and `/auth/forgot-password`. Falls back to the default cooldown. */
 export const cooldownSchema = z.object({
   cooldownSeconds: z.number().int().positive().catch(RESEND_COOLDOWN_SECONDS),
 });

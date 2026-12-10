@@ -1,5 +1,3 @@
-/** Shared copy and demo data for the public landing page. Section headings sit next to their markup. */
-
 export const SEO = {
   title: "PrepDost — Mock interviews that talk back",
   description:
@@ -23,8 +21,6 @@ export const WAVE_HEIGHTS = [
   0.3, 0.52, 0.74, 0.4, 0.88, 0.58, 0.34, 0.7, 0.96, 0.46, 0.64, 0.28, 0.78, 0.5, 0.38, 0.6, 0.84,
   0.44, 0.66, 0.32, 0.72, 0.54,
 ] as const;
-
-/* ───────── Features ───────── */
 
 export type FeatureKey = "chat" | "dashboard" | "code" | "company";
 
@@ -60,14 +56,11 @@ export const FEATURES: readonly {
   },
 ];
 
-/** The scroll-reveal line, one word per span. */
 export const TAGLINE: readonly (readonly string[])[] = [
   ["Rehearsed", "answers", "fall", "apart", "in", "the", "room."],
   ["Conversations", "don't."],
 ];
 export const TAGLINE_HIGHLIGHT = "Conversations";
-
-/* ───────── Feature demos ───────── */
 
 export const CHAT_SAMPLE = [
   { from: "ai", text: "Tell me about a time you tracked down a bug in production." },
@@ -108,8 +101,6 @@ export const COMPANIES: Record<CompanyName, readonly (readonly [string, Difficul
     ["Median of Two Sorted Arrays", "Hard"],
   ],
 };
-
-/* ───────── Code demo ───────── */
 
 export const LANGS = [
   { key: "js", label: "JS" },
@@ -195,8 +186,6 @@ export const CODE: Record<LangKey, readonly CodeLine[]> = {
   ],
 };
 
-/* ───────── Voice demo ───────── */
-
 export type VoiceKey = "speaking" | "thinking" | "listening";
 
 export const VOICE_STATES: readonly VoiceKey[] = ["speaking", "thinking", "listening"];
@@ -230,8 +219,6 @@ export const TRANSCRIPT = [
   },
   { who: "INTERVIEWER", text: "Good. What happens if Redis goes down?" },
 ] as const;
-
-/* ───────── Steps, under the hood, FAQ ───────── */
 
 export const STEPS = [
   {

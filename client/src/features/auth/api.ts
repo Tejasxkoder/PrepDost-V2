@@ -26,11 +26,8 @@ export interface ResetPasswordRequest {
 
 export interface AuthApi {
   login(input: LoginInput): Promise<AuthSession>;
-  /** Signs in (or up) with the ID token Google Identity Services returns; the server verifies it. */
   google(credential: string): Promise<AuthSession>;
-  /** Creates an unverified account; the user only gets a session after `verifyEmail`. */
   register(input: Omit<SignupInput, "terms">): Promise<RegisterResult>;
-  /** Confirms the emailed code and signs the user in. */
   verifyEmail(input: VerifyEmailRequest): Promise<AuthSession>;
   resendVerification(email: string): Promise<CooldownResult>;
   forgotPassword(email: string): Promise<CooldownResult>;

@@ -27,7 +27,6 @@ const COPY: Record<AuthMode, { tagline: string; eyebrow: string; title: string }
   },
 };
 
-/** A step that replaces the Sign in / Sign up switch (email code, password reset). */
 export interface AuthStep {
   /** Remounts the panel (and replays the slide-in) when it changes. */
   key: string;
@@ -40,10 +39,8 @@ export interface AuthStep {
 
 interface AuthCardProps {
   mode: AuthMode;
-  /** +1 when the new form slides in from the right, -1 from the left. */
   direction: 1 | -1;
   onModeChange: (mode: AuthMode) => void;
-  /** While set, the card shows this step instead of the Sign in / Sign up tabs. */
   step?: AuthStep;
   children: ReactNode;
 }

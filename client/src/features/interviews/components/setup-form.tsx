@@ -16,7 +16,6 @@ interface SetupFormProps {
   onCancel?: () => void;
 }
 
-/** Interview type / company / difficulty. Shared by the text and the voice interview flows. */
 export function SetupForm({ defaults, submitLabel, pending, onSubmit, onCancel }: SetupFormProps) {
   const [values, setValues] = useState<InterviewSetupValues>({
     type: defaults?.type ?? "behavioral",
