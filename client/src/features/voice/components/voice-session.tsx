@@ -19,25 +19,27 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
 import { FeedbackReport } from "@/features/interviews/components/feedback-report";
 import { useAbandonInterview, useInterview } from "@/features/interviews/hooks";
-import { INTERVIEW_MESSAGE_LIMIT, INTERVIEW_TYPE_LABEL } from "@/features/interviews/schemas";
+import {
+  INTERVIEW_TYPE_LABEL,
+  VOICE_INTERVIEW_QUESTION_LIMIT,
+} from "@/features/interviews/schemas";
 import { getErrorMessage } from "@/lib/api/errors";
 import { cn } from "@/lib/utils";
 import { MAX_RECORDING_SECONDS, useRecorder, useSpeech } from "../audio";
 import { useSendVoiceAnswer } from "../hooks";
 import { useVoiceStore } from "../store";
 import "../voice-room.css";
-import { InterviewerAvatar, type AvatarState } from "./interviewer-avatar";
-import { VoiceWaveform } from "./voice-waveform";
+import { getPersona, usePreferredVoice } from "../personas";
+import { SpokenCaption } from "./spoken-caption";
+import { VoiceOrb, type OrbState } from "./prepdost-voice-orb";
 
-/** Matches the backend's default text-to-speech voice (aura-2-thalia-en). */
-const INTERVIEWER = "Thalia";
-const TOTAL_QUESTIONS = INTERVIEW_MESSAGE_LIMIT / 2;
+const TOTAL_QUESTIONS = VOICE_INTERVIEW_QUESTION_LIMIT;
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const clock = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-const STATUS: Record<AvatarState, { label: string; dot: string; text: string }> = {
+const STATUS: Record<OrbState, { label: string; dot: string; text: string }> = {
   speaking: { label: "Speaking", dot: "bg-accent", text: "text-accent" },
   thinking: { label: "Thinking", dot: "bg-amber", text: "text-amber" },
   listening: { label: "Listening", dot: "bg-rose", text: "text-rose" },
@@ -59,7 +61,20 @@ export function VoiceSession({ id }: { id: string }) {
   const sendVoice = useSendVoiceAnswer(id);
   const abandon = useAbandonInterview(id);
   const takePending = useVoiceStore((s) => s.take);
-  const { speaking, speak, stop: stopSpeaking, replay, replayable, muted, setMuted } = useSpeech();
+  const {
+    speaking,
+    speak,
+    stop: stopSpeaking,
+    replay,
+    replayable,
+    muted,
+    setMuted,
+    progressRef,
+    levelRef: speechLevelRef,
+  } = useSpeech();
+
+  const preferredVoice = usePreferredVoice();
+  const persona = getPersona(interview?.voice ?? preferredVoice);
 
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [transcriptOpen, setTranscriptOpen] = useState<boolean | null>(null);
@@ -70,21 +85,24 @@ export function VoiceSession({ id }: { id: string }) {
 
   const submit = (blob: Blob | null) => {
     if (!blob) return toast.error("We didn’t catch any audio. Try again.");
-    sendVoice.mutate(blob, {
-      onSuccess: (turn) => speak(turn.audioBase64, turn.audioMimeType),
-      onError: (err) =>
-        toast.error(getErrorMessage(err, "Couldn’t process your answer. Please try again.")),
-    });
+    sendVoice.mutate(
+      { audio: blob, voice: persona.id },
+      {
+        onSuccess: (turn) => speak(turn.audioBase64, turn.audioMimeType),
+        onError: (err) =>
+          toast.error(getErrorMessage(err, "Couldn’t process your answer. Please try again.")),
+      },
+    );
   };
   const recorder = useRecorder({ onLimit: submit });
 
-  // speak the opening question once (the store hands it over a single time)
   useEffect(() => {
     const first = takePending(id);
     if (first) speak(first.audioBase64, first.audioMimeType);
   }, [id, takePending, speak]);
 
   const messageCount = interview?.messages.length ?? 0;
+  const question = interview?.messages.filter((m) => m.role === "assistant").at(-1)?.content ?? "";
   const open = transcriptOpen ?? !live;
   useEffect(() => {
     const el = transcriptRef.current;
@@ -108,7 +126,7 @@ export function VoiceSession({ id }: { id: string }) {
   const recording = recorder.state === "recording";
   const micBlocked = recorder.state === "denied" || recorder.state === "unsupported";
 
-  const avatarState: AvatarState = working
+  const avatarState: OrbState = working
     ? "thinking"
     : recording
       ? "listening"
@@ -116,9 +134,7 @@ export function VoiceSession({ id }: { id: string }) {
         ? "speaking"
         : "idle";
 
-  const assistant = interview.messages.filter((m) => m.role === "assistant");
   const answers = interview.messages.filter((m) => m.role === "user");
-  const question = assistant.at(-1)?.content ?? "";
   const lastAnswer =
     interview.messages.at(-1)?.role === "assistant" && answers.length > 0
       ? answers.at(-1)!.content
@@ -134,7 +150,7 @@ export function VoiceSession({ id }: { id: string }) {
       void recorder.stop().then(submit);
       return;
     }
-    stopSpeaking(); // answering over the interviewer is fine: stop their audio and listen
+    stopSpeaking();
     void recorder.start();
   };
 
@@ -211,32 +227,61 @@ export function VoiceSession({ id }: { id: string }) {
         aria-label="Voice interview"
         className="flex flex-col items-center rounded-lg border border-border-soft bg-surface bg-[radial-gradient(560px_300px_at_50%_26%,rgba(var(--accent-rgb),0.09),transparent_70%)] px-5 pt-4 pb-4 text-center"
       >
-        <p className="flex items-center gap-2 text-[13px] text-fg-muted">
-          <span aria-hidden className={cn("size-2 rounded-full", status.dot)} />
-          {INTERVIEWER} — AI Interviewer
-        </p>
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 rounded-full border border-border-soft bg-bg/60 py-1.5 pr-2.5 pl-3 text-left">
+            <span
+              aria-hidden
+              className="size-2.5 rounded-full"
+              style={{
+                background: `linear-gradient(135deg, ${persona.palette.primary}, ${persona.palette.secondary})`,
+              }}
+            />
+            <span className="text-[12.5px] font-semibold">{persona.name} — AI Interviewer</span>
+            <span className="hidden text-[11.5px] text-fg-subtle sm:inline">
+              · {persona.trait}
+            </span>
+          </div>
+        </div>
 
-        <InterviewerAvatar state={avatarState} className="mt-4 size-[clamp(120px,19vh,208px)]" />
+        <div className="relative mt-2 flex items-center justify-center">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 m-auto size-[clamp(250px,38vh,360px)] rounded-full blur-2xl"
+            style={{
+              background: `radial-gradient(circle, ${persona.palette.primary}26, ${persona.palette.secondary}14 48%, transparent 72%)`,
+            }}
+          />
+          <VoiceOrb
+            style={persona.orbStyle}
+            palette={persona.palette}
+            state={avatarState}
+            levelRef={
+              avatarState === "listening"
+                ? recorder.levelRef
+                : avatarState === "speaking"
+                  ? speechLevelRef
+                  : undefined
+            }
+            className="relative size-[clamp(240px,36vh,340px)]"
+          />
+        </div>
 
         <p
           role="status"
-          className={cn("mt-4 flex items-center gap-2 text-[14px] font-semibold", status.text)}
+          className={cn(
+            "mt-1 inline-flex items-center gap-2 rounded-full border border-border-soft bg-bg/60 px-3 py-1 text-[12.5px] font-semibold",
+            status.text,
+          )}
         >
           <span aria-hidden className={cn("size-2 rounded-full", status.dot)} />
           {status.label}
         </p>
 
-        <div className="mt-2">
-          <VoiceWaveform mode={avatarState} levelRef={recorder.levelRef} />
-        </div>
-
         <div
           aria-live="polite"
-          className="mt-3 max-w-2xl space-y-1 text-[18px] leading-snug font-medium sm:text-[20px]"
+          className="mt-4 max-w-2xl text-[18px] leading-snug font-medium sm:text-[20px]"
         >
-          {question.split(/\n{2,}/).map((part, i) => (
-            <p key={i}>{part}</p>
-          ))}
+          <SpokenCaption text={question} speaking={speaking} progressRef={progressRef} />
         </div>
 
         {lastAnswer ? (
@@ -386,7 +431,7 @@ export function VoiceSession({ id }: { id: string }) {
         </Button>
         <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-fg-muted">
           {muted ? <VolumeX className="size-3.5" /> : <Volume2 className="size-3.5" />}
-          {INTERVIEWER}
+          {persona.name}
         </p>
       </div>
 
@@ -399,6 +444,7 @@ export function VoiceSession({ id }: { id: string }) {
         pending={abandon.isPending}
         onConfirm={endInterview}
       />
+
     </div>
   );
 }

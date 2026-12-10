@@ -45,6 +45,7 @@ services:
       JUDGE0_API_KEY: ${JUDGE0_API_KEY:?set JUDGE0_API_KEY in .env}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      CONTRIBUTION_INBOX: ${CONTRIBUTION_INBOX:-}
       # Email codes (sign-up verification, password reset). With no SMTP_* set they are printed in the
       # server log instead:  docker compose logs -f server
       EMAIL_TO_CONSOLE: ${EMAIL_TO_CONSOLE:-true}

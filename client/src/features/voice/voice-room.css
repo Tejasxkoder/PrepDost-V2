@@ -1,3 +1,13 @@
+.voice-orb {
+  display: grid;
+  place-items: center;
+}
+.voice-orb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .vr-avatar {
   --vr: var(--accent-rgb);
   position: relative;

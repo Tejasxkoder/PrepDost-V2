@@ -2,6 +2,7 @@ import type { Response } from "express"
 import type { AuthRequest } from "../middlewares/auth.middleware.js"
 import { sendSuccess, sendError } from "../utils/response.utils.js"
 import { z } from "zod"
+import { createInterviewSchema } from "../schemas/interview.schema.js"
 import {
   createInterview,
   sendMessage,
@@ -10,19 +11,6 @@ import {
   deleteInterview,
   abandonInterview,
 } from "../services/interview.service.js"
-
-const createInterviewSchema = z.object({
-  type: z.enum([
-    "behavioral",
-    "technical",
-    "dsa",
-    "system-design",
-  ], {
-    message: "Interview type is required"
-  }),
-  company: z.string().max(100).optional().default("General"),
-  difficulty: z.enum(["easy", "medium", "hard"]).optional().default("medium"),
-})
 
 const chatSchema = z.object({
   message: z

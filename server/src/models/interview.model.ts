@@ -37,6 +37,8 @@ export interface IInterview extends Document {
   company: string
   difficulty: Difficulty
   status: InterviewStatus
+  voice?: string
+  techStack?: string
   messages: IMessage[]
   feedback?: IFeedback
   totalMessages: number
@@ -107,6 +109,16 @@ const interviewSchema = new Schema<IInterview>(
       type: String,
       enum: ["in-progress", "completed", "abandoned"],
       default: "in-progress",
+    },
+    voice: {
+      type: String,
+      trim: true,
+      default: "aura-2-thalia-en",
+    },
+    techStack: {
+      type: String,
+      trim: true,
+      maxlength: 160,
     },
     messages: {
       type: [messageSchema],

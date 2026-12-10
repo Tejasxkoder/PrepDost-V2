@@ -5,6 +5,10 @@ import { mockInterviewsApi, resetMockInterviews } from "@/mocks/interviews.mock"
 import { renderApp } from "@/test/render";
 import { VoiceSession } from "./voice-session";
 
+vi.mock("./prepdost-voice-orb", () => ({
+  VoiceOrb: () => <div role="img" aria-label="Waiting for you" />,
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   usePathname: () => "/voice/mock-int-1",
@@ -30,11 +34,12 @@ describe("<VoiceSession />", () => {
     await openSession();
 
     expect(screen.getByRole("img", { name: /waiting for you/i })).toBeInTheDocument();
-    expect(screen.getByText(/Thalia — AI Interviewer/)).toBeInTheDocument();
+    expect(screen.getByText(/Alice — AI Interviewer/)).toBeInTheDocument();
+    expect(screen.queryByText(/American|British|Australian/)).not.toBeInTheDocument();
     expect(
       screen.getByText(/Explain the difference between a process and a thread/),
     ).toBeInTheDocument();
-    expect(screen.getByText("Question 1 / 5")).toBeInTheDocument();
+    expect(screen.getByText("Question 1 / 7")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /start recording your answer/i }),
     ).toBeInTheDocument();
@@ -57,7 +62,7 @@ describe("<VoiceSession />", () => {
 
   it("tells you when the microphone can't be used instead of offering a typed answer", async () => {
     const user = userEvent.setup();
-    await openSession(); // jsdom has no MediaRecorder
+    await openSession();
 
     await user.click(screen.getByRole("button", { name: /start recording your answer/i }));
     const alert = await screen.findByRole("alert");
@@ -71,6 +76,17 @@ describe("<VoiceSession />", () => {
 
     await user.click(screen.getByRole("button", { name: "Mute" }));
     expect(screen.getByRole("button", { name: "Unmute" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the selected interviewer fixed after the voice interview starts", async () => {
+    await openSession();
+
+    expect(screen.getByText(/Alice — AI Interviewer/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Alice — AI Interviewer/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Change" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("ends the interview after confirmation", async () => {

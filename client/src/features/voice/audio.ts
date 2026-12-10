@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { createLevelMeter, type LevelMeter } from "./components/audio-level";
 
 export type RecorderState = "idle" | "requesting" | "recording" | "denied" | "unsupported";
 
-/** The server only accepts bare MIME types (no ";codecs=…"). Pick one the browser can record. */
 function pickMimeType(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;
   return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find(
@@ -14,6 +14,27 @@ function pickMimeType(): string | undefined {
 
 export const MAX_RECORDING_SECONDS = 120;
 
+function prepareSpeechAudio(
+  audio: HTMLAudioElement,
+  src: string,
+  muted: boolean,
+  onPlay: () => void,
+  onEnd: () => void,
+) {
+  audio.onplay = null;
+  audio.onended = null;
+  audio.onerror = null;
+  audio.onpause = null;
+  audio.pause();
+  audio.src = src;
+  audio.currentTime = 0;
+  audio.muted = muted;
+  audio.onplay = onPlay;
+  audio.onended = onEnd;
+  audio.onerror = onEnd;
+  audio.onpause = onEnd;
+}
+
 interface RecorderOptions {
   onLimit?: (blob: Blob | null) => void;
 }
@@ -21,23 +42,23 @@ interface RecorderOptions {
 export function useRecorder({ onLimit }: RecorderOptions = {}) {
   const [state, setState] = useState<RecorderState>("idle");
   const [seconds, setSeconds] = useState(0);
-  /** Live microphone level (0–1), written ~16×/s. A ref so the waveform can animate without re-rendering. */
   const levelRef: MutableRefObject<number> = useRef(0);
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const resolveStop = useRef<((blob: Blob | null) => void) | null>(null);
-  const meter = useRef<{ ctx: AudioContext; raf: number } | null>(null);
+  const meter = useRef<{ levelMeter: LevelMeter; raf: number } | null>(null);
   const onLimitRef = useRef(onLimit);
   useEffect(() => {
     onLimitRef.current = onLimit;
   }, [onLimit]);
 
   const stopMeter = useCallback(() => {
-    if (meter.current) {
-      cancelAnimationFrame(meter.current.raf);
-      void meter.current.ctx.close().catch(() => undefined);
+    const activeMeter = meter.current;
+    if (activeMeter) {
+      cancelAnimationFrame(activeMeter.raf);
+      activeMeter.levelMeter.stop();
       meter.current = null;
     }
     levelRef.current = 0;
@@ -45,32 +66,18 @@ export function useRecorder({ onLimit }: RecorderOptions = {}) {
 
   const startMeter = useCallback((media: MediaStream) => {
     try {
-      const Ctor =
-        window.AudioContext ??
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      const ctx = new Ctor();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      ctx.createMediaStreamSource(media).connect(analyser);
-      const data = new Uint8Array(analyser.fftSize);
+      const levelMeter = createLevelMeter(media);
       let last = 0;
       const tick = (now: number) => {
         if (!meter.current) return;
         meter.current.raf = requestAnimationFrame(tick);
         if (now - last < 60) return;
         last = now;
-        analyser.getByteTimeDomainData(data);
-        let sum = 0;
-        for (const v of data) {
-          const d = (v - 128) / 128;
-          sum += d * d;
-        }
-        levelRef.current = Math.min(1, Math.sqrt(sum / data.length) * 4);
+        levelRef.current = levelMeter.getLevel();
       };
-      meter.current = { ctx, raf: requestAnimationFrame(tick) };
+      meter.current = { levelMeter, raf: requestAnimationFrame(tick) };
     } catch {
-      /* the level meter is cosmetic; recording works without it */
+      return;
     }
   }, []);
 
@@ -83,7 +90,6 @@ export function useRecorder({ onLimit }: RecorderOptions = {}) {
     recorder.current = null;
   }, [stopMeter]);
 
-  // release the microphone if the page is left mid-recording
   useEffect(() => () => cleanup(), [cleanup]);
 
   const stop = useCallback((): Promise<Blob | null> => {
@@ -95,7 +101,6 @@ export function useRecorder({ onLimit }: RecorderOptions = {}) {
     });
   }, []);
 
-  /** Stop and throw the audio away (used when the interview is ended mid-answer). */
   const cancel = useCallback(async () => {
     await stop();
   }, [stop]);
@@ -148,27 +153,67 @@ export function useSpeech() {
   const current = useRef<HTMLAudioElement | null>(null);
   const lastSrc = useRef<string | null>(null);
   const mutedRef = useRef(false);
+  const progressRef = useRef(0);
+  const progressRaf = useRef<number | null>(null);
+  const levelRef = useRef(0);
+  const levelMeter = useRef<LevelMeter | null>(null);
+
+  const stopProgress = useCallback(() => {
+    if (progressRaf.current !== null) cancelAnimationFrame(progressRaf.current);
+    progressRaf.current = null;
+    progressRef.current = 0;
+  }, []);
+
+  const stopLevelMeter = useCallback(() => {
+    levelMeter.current?.stop();
+    levelMeter.current = null;
+    levelRef.current = 0;
+  }, []);
 
   const stop = useCallback(() => {
     const audio = current.current;
     current.current = null;
+    stopProgress();
+    stopLevelMeter();
     audio?.pause();
     setSpeaking(false);
-  }, []);
+  }, [stopLevelMeter, stopProgress]);
 
-  const play = useCallback((src: string) => {
-    current.current?.pause();
-    const audio = new Audio(src);
-    audio.muted = mutedRef.current;
-    current.current = audio;
-    const ended = () => {
-      if (current.current === audio) setSpeaking(false);
-    };
-    audio.onplay = () => setSpeaking(true);
-    audio.onended = audio.onerror = audio.onpause = ended;
-    // autoplay can be blocked: the question is on screen either way and "Replay" is offered
-    void Promise.resolve(audio.play()).catch(ended);
-  }, []);
+  const play = useCallback(
+    (src: string) => {
+      const audio = current.current ?? new Audio();
+      current.current = audio;
+      stopProgress();
+      stopLevelMeter();
+      const ended = () => {
+        if (current.current !== audio) return;
+        setSpeaking(false);
+        stopProgress();
+        stopLevelMeter();
+      };
+      const onPlay = () => {
+        setSpeaking(true);
+        stopProgress();
+        if (window.AudioContext || "webkitAudioContext" in window) {
+          levelMeter.current = createLevelMeter(audio);
+        }
+        const tick = () => {
+          if (current.current !== audio) return;
+          const duration = audio.duration;
+          progressRef.current =
+            Number.isFinite(duration) && duration > 0
+              ? Math.min(1, audio.currentTime / duration)
+              : 0;
+          levelRef.current = levelMeter.current?.getLevel() ?? 0;
+          progressRaf.current = requestAnimationFrame(tick);
+        };
+        progressRaf.current = requestAnimationFrame(tick);
+      };
+      prepareSpeechAudio(audio, src, mutedRef.current, onPlay, ended);
+      void Promise.resolve(audio.play()).catch(ended);
+    },
+    [stopLevelMeter, stopProgress],
+  );
 
   const speak = useCallback(
     (base64: string, mimeType: string) => {
@@ -185,14 +230,22 @@ export function useSpeech() {
     if (lastSrc.current) play(lastSrc.current);
   }, [play]);
 
-  /** Muting keeps playback running (so the "speaking" state stays accurate) but silences it. */
   const setMuted = useCallback((value: boolean) => {
     mutedRef.current = value;
     setMutedState(value);
     if (current.current) current.current.muted = value;
   }, []);
 
-  useEffect(() => () => current.current?.pause(), []);
+  useEffect(
+    () => () => {
+      const audio = current.current;
+      current.current = null;
+      audio?.pause();
+      if (progressRaf.current !== null) cancelAnimationFrame(progressRaf.current);
+      stopLevelMeter();
+    },
+    [stopLevelMeter],
+  );
 
-  return { speaking, speak, stop, replay, replayable, muted, setMuted };
+  return { speaking, speak, stop, replay, replayable, muted, setMuted, progressRef, levelRef };
 }

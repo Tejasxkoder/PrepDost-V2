@@ -10,6 +10,7 @@
     "start": "node dist/server.js",
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "seed": "tsx --env-file=.env src/scripts/seed.ts",
+    "test": "tsx --test src/schemas/question-suggestion.schema.test.ts src/schemas/interview.schema.test.ts src/services/ai.service.test.ts",
     "typecheck": "tsc --noEmit",
     "make-admin": "tsx --env-file=.env src/scripts/make-admin.ts",
     "notify": "tsx --env-file=.env src/scripts/notify.ts"

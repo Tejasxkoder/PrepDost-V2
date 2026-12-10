@@ -23,3 +23,10 @@ export const authLimiter = build("auth", 20, 15, "Too many attempts. Try again i
 export const otpLimiter = build("otp", 5, 15, "Too many code requests. Try again in a few minutes.")
 
 export const heavyLimiter = build("heavy", 60, 15, "You're going a bit fast. Give it a minute and try again.")
+
+export const questionSuggestionLimiter = build(
+  "question-suggestion",
+  5,
+  15,
+  "Too many suggestions. Please try again later."
+)

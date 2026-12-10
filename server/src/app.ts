@@ -8,6 +8,7 @@ import interviewRouter from "./routes/interview.route.js"
 import interviewVoiceRouter from "./routes/interview-voice.route.js"
 import notificationRouter from "./routes/notification.route.js"
 import problemRouter from "./routes/problem.route.js"
+import questionSuggestionRouter from "./routes/question-suggestion.route.js"
 import submissionRouter from "./routes/submission.route.js"
 import userRouter from "./routes/user.route.js"
 import voiceRouter from "./routes/voice.route.js"
@@ -18,6 +19,7 @@ import {
   authLimiter,
   heavyLimiter,
   otpLimiter,
+  questionSuggestionLimiter,
 } from "./middlewares/rate-limit.middleware.js"
 
 const app: Express = express()
@@ -80,6 +82,7 @@ app.use("/api/v1/users", userRouter)
 app.use("/api/v1/problems", problemRouter)
 app.use("/api/v1/notifications", notificationRouter)
 
+app.use("/api/v1/question-suggestions", questionSuggestionLimiter, questionSuggestionRouter)
 app.use("/api/v1/interviews", heavyLimiter, interviewRouter)
 app.use("/api/v1/submissions", heavyLimiter, submissionRouter)
 app.use("/api/v1/voice", heavyLimiter, voiceRouter)

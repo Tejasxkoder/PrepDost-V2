@@ -1,6 +1,7 @@
 import type { InterviewsApi } from "@/features/interviews/api";
 import {
   INTERVIEW_MESSAGE_LIMIT,
+  VOICE_INTERVIEW_MESSAGE_LIMIT,
   type ChatMessage,
   type Feedback,
   type InterviewDetail,
@@ -41,6 +42,21 @@ const QUESTIONS: Record<InterviewType, string[]> = {
   ],
 };
 
+function getQuestion(type: InterviewType, index: number, techStack?: string): string {
+  if (type === "technical" && techStack) {
+    const stackQuestions = [
+      `Which part of ${techStack} have you worked with most, and what did you build with it?`,
+      `How do the technologies in ${techStack} work together in one feature?`,
+      `Describe a difficult bug you encountered while using ${techStack}. How did you isolate the cause?`,
+      `What trade-off did you make in a project using ${techStack}?`,
+      `How would you test the reliability of a feature built with ${techStack}?`,
+    ];
+    return stackQuestions[index % stackQuestions.length]!;
+  }
+  const questions = QUESTIONS[type];
+  return questions[index % questions.length]!;
+}
+
 const store = new Map<string, InterviewDetail>();
 let counter = 0;
 
@@ -77,6 +93,35 @@ const find = (id: string) => {
   return interview;
 };
 
+async function chatMockInterview(id: string, text: string, messageLimit: number) {
+  await delay(900);
+  const interview = find(id);
+  if (interview.status !== "in-progress")
+    throw new ApiError(`Interview already ${interview.status}`, 500);
+
+  interview.messages.push(message("user", text));
+  const answered = interview.messages.filter((m) => m.role === "user").length;
+  const done = interview.messages.length + 1 >= messageLimit;
+
+  if (done) {
+    const closing = "Thanks, that's all my questions. I'll put your feedback together now.";
+    interview.messages.push(message("assistant", closing));
+    interview.status = "completed";
+    interview.feedback = buildFeedback(interview);
+    interview.durationMinutes = Math.max(1, answered * 2);
+    interview.totalMessages = interview.messages.length;
+    return { message: closing, isComplete: true, feedback: interview.feedback };
+  }
+  const next = getQuestion(interview.type, answered, interview.techStack);
+  interview.messages.push(message("assistant", next));
+  interview.totalMessages = interview.messages.length;
+  return { message: next, isComplete: false, feedback: null };
+}
+
+export function mockVoiceChat(id: string, text: string) {
+  return chatMockInterview(id, text, VOICE_INTERVIEW_MESSAGE_LIMIT);
+}
+
 export const mockInterviewsApi: InterviewsApi = {
   async list() {
     await delay();
@@ -91,13 +136,17 @@ export const mockInterviewsApi: InterviewsApi = {
   async create(input) {
     await delay(700);
     const id = `mock-int-${++counter}`;
-    const opening = QUESTIONS[input.type][0]!;
+    const opening = getQuestion(input.type, 0, input.techStack);
     store.set(id, {
       id,
       type: input.type,
       company: input.company ?? "General",
       difficulty: input.difficulty ?? "medium",
       status: "in-progress",
+      voice: input.voice ?? "aura-2-thalia-en",
+      ...(input.type === "technical" && input.techStack
+        ? { techStack: input.techStack }
+        : {}),
       messages: [
         message("assistant", `Hi! I'm your interviewer today. Let's begin.\n\n${opening}`),
       ],
@@ -112,32 +161,10 @@ export const mockInterviewsApi: InterviewsApi = {
       type: input.type,
       company: input.company ?? "General",
       difficulty: input.difficulty ?? "medium",
+      voice: input.voice ?? "aura-2-thalia-en",
     };
   },
-  async chat(id, text) {
-    await delay(900);
-    const interview = find(id);
-    if (interview.status !== "in-progress")
-      throw new ApiError(`Interview already ${interview.status}`, 500);
-
-    interview.messages.push(message("user", text));
-    const answered = interview.messages.filter((m) => m.role === "user").length;
-    const done = interview.messages.length + 1 >= INTERVIEW_MESSAGE_LIMIT;
-
-    if (done) {
-      const closing = "Thanks, that's all my questions. I'll put your feedback together now.";
-      interview.messages.push(message("assistant", closing));
-      interview.status = "completed";
-      interview.feedback = buildFeedback(interview);
-      interview.durationMinutes = Math.max(1, answered * 2);
-      interview.totalMessages = interview.messages.length;
-      return { message: closing, isComplete: true, feedback: interview.feedback };
-    }
-    const next = QUESTIONS[interview.type][answered % QUESTIONS[interview.type].length]!;
-    interview.messages.push(message("assistant", next));
-    interview.totalMessages = interview.messages.length;
-    return { message: next, isComplete: false, feedback: null };
-  },
+  chat: (id, text) => chatMockInterview(id, text, INTERVIEW_MESSAGE_LIMIT),
   async abandon(id) {
     await delay(200);
     find(id).status = "abandoned";

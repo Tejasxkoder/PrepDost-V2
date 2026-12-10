@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/config/routes";
 import { getErrorMessage } from "@/lib/api/errors";
 import { useCompanies } from "../hooks";
+import { QuestionSuggestion } from "./question-suggestion";
 
 export function CompaniesView() {
   const { data, isPending, error, refetch } = useCompanies();
@@ -39,6 +40,8 @@ export function CompaniesView() {
           className="w-full rounded-sm border border-border bg-surface-strong py-[10px] pr-3.5 pl-10 text-sm text-fg transition-colors outline-none placeholder:text-fg-subtle focus:border-accent/60"
         />
       </div>
+
+      <QuestionSuggestion />
 
       {isPending ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
