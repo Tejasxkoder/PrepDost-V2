@@ -1,8 +1,8 @@
+# Optional VPS deployment. Free managed hosting uses Vercel + Render (see DEPLOYMENT.md).
+# Manual-only so a normal main push does not build GHCR images.
 name: CD
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       image_tag:
@@ -26,12 +26,12 @@ jobs:
   # Reuse the same gates as CI. On a rollback (image_tag set) the images already exist,
   # so we skip the build and only deploy the requested tag.
   quality:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.image_tag == '' && github.ref == 'refs/heads/main')
+    if: inputs.image_tag == '' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
   images:
     needs: quality
-    if: always() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.image_tag == '' && github.ref == 'refs/heads/main')) && needs.quality.result == 'success'
+    if: always() && inputs.image_tag == '' && github.ref == 'refs/heads/main' && needs.quality.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -113,8 +113,7 @@ jobs:
       needs.preflight.outputs.configured == 'true' &&
       (
         (needs.quality.result == 'success' && needs.images.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && inputs.image_tag != '' &&
-          needs.quality.result == 'skipped' && needs.images.result == 'skipped')
+        (inputs.image_tag != '' && needs.quality.result == 'skipped' && needs.images.result == 'skipped')
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
