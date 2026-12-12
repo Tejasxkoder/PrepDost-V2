@@ -105,7 +105,7 @@ Pull requests run CI (plus a Docker build check). Pushes to `main` run CI then d
 ### One-time setup
 1. **Server:** any Ubuntu 22.04/24.04 VPS with a public IP. Run `ops/vps-setup.sh` as root (installs Docker, creates a `deploy` user, opens only 22/80/443).
 2. **Domain:** add an **A record** `prepdost.yourdomain.com → <server IP>` and wait until `dig +short prepdost.yourdomain.com` shows the IP.
-3. **Server files:** copy `.env.prod.example` to `/opt/prepdost/.env` and fill it (`DOMAIN`, `ACME_EMAIL`, keys, optional `GOOGLE_CLIENT_ID`, and the `SMTP_*` / `MAIL_FROM` mail settings, without which the server will not start). Never commit this file.
+3. **Server files:** copy `.env.prod.example` to `/opt/prepdost/.env` and fill it (`DOMAIN`, `ACME_EMAIL`, keys, optional `GOOGLE_CLIENT_ID`, and the `SMTP_*` / `MAIL_FROM` mail settings, without which the server will not start). Never commit this file. CD copies `docker-compose.prod.yml` and `Caddyfile` to `/opt/prepdost` on every deploy, so `.env` is the only file you create there by hand.
 4. **SSH key for GitHub:** `ssh-keygen -t ed25519 -f deploy_key -N ""`. Put `deploy_key.pub` in `DEPLOY_PUBKEY` when running the setup script. Keep `deploy_key` for the secret below.
 5. **GitHub → Settings → Secrets and variables → Actions:**
 
@@ -117,7 +117,7 @@ Pull requests run CI (plus a Docker build check). Pushes to `main` run CI then d
 | `VPS_KNOWN_HOSTS` | secret | output of `ssh-keyscan -H <server IP>` (pins the server so nobody can impersonate it) |
 | `APP_URL` | variable | `https://prepdost.yourdomain.com` (no trailing slash) |
 
-6. **First deploy:** push to `main`. Watch *Actions → CD*. Then seed once:
+6. **First deploy:** push to `main`. Watch *Actions → CD*. Until the secrets and `APP_URL` variable exist, CD still builds and pushes the images but skips the SSH deploy step with a warning. Then seed once:
    `ssh deploy@<ip> "cd /opt/prepdost && GHCR_OWNER=<github-user-lowercase> docker compose -f docker-compose.prod.yml exec server node dist/scripts/seed.js"`
 
 ### How SSL works here
@@ -133,7 +133,7 @@ Check it: `curl -I https://prepdost.yourdomain.com` (expect `HTTP/2 200`), and o
 **Prefer nginx + certbot?** Use `certbot --nginx -d your.domain` and a systemd timer for renewal. It works, but Caddy does the same with zero manual steps.
 
 ### Rollback
-Every image is also tagged with its commit SHA. Re-run an older successful *CD* run in the Actions tab, or on the server:
+Every image is also tagged with its commit SHA. In *Actions → CD → Run workflow*, set `image_tag` to the older SHA (no rebuild), or run on the server:
 `cd /opt/prepdost && GHCR_OWNER=<user> IMAGE_TAG=<older-sha> docker compose -f docker-compose.prod.yml up -d`
 
 ### Managed alternative (no server to look after)
