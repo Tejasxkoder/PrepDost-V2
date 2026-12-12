@@ -83,7 +83,7 @@ Plain MongoDB works too: `docker compose exec mongo mongosh prepdost --eval 'db.
 | --------------- | ------------------------------------------------------------------------------ |
 | repository root | `npm run typecheck` (client and server)                                        |
 | `client/`       | `npm run validate` (typecheck, eslint, vitest, build) · `npm run format:check` |
-| `server/`       | `npm run typecheck` · `npm run build`                                          |
+| `server/`       | `npm run typecheck` · `npm test` · `npm run build`                             |
 
 CI (`.github/workflows/ci.yml`) runs both on every PR; CD (`cd.yml`) ships `main` to a VPS behind Caddy with automatic HTTPS.
 
