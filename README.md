@@ -85,7 +85,7 @@ Plain MongoDB works too: `docker compose exec mongo mongosh prepdost --eval 'db.
 | `client/`       | `npm run validate` (typecheck, eslint, vitest, build) · `npm run format:check` |
 | `server/`       | `npm run typecheck` · `npm test` · `npm run build`                             |
 
-CI (`.github/workflows/ci.yml`) runs both on every PR; CD (`cd.yml`) ships `main` to a VPS behind Caddy with automatic HTTPS.
+CI (`.github/workflows/ci.yml`) runs on PRs, `develop`, and `main`. Free production uses Vercel (client) + Render (API, `render.yaml`); `cd.yml` is an optional manual VPS path.
 
 ## Docs
 
@@ -101,7 +101,7 @@ Before submitting a pull request, contributors are encouraged to explain the mot
 
 ## Layout notes
 
-- `docker-compose.yml` is the local full stack; `docker-compose.prod.yml` + `Caddyfile` + `.env.prod.example` are the production stack used by `cd.yml` (`ops/vps-setup.sh` prepares a fresh server).
+- `docker-compose.yml` is the local full stack; `render.yaml` is the free API blueprint for Render. `docker-compose.prod.yml` + `Caddyfile` + `.env.prod.example` are the optional VPS stack used by the manual `cd.yml` workflow (`ops/vps-setup.sh` prepares a fresh server).
 - `NEXT_PUBLIC_*` values are inlined at build time. Production images must be built with `NEXT_PUBLIC_USE_MOCKS=false` (the Dockerfile and workflows already do).
 
 ## License

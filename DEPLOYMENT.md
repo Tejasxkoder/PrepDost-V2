@@ -9,6 +9,37 @@ Browser ──► Next.js (Vercel / Docker) ──► Express API (Railway / Doc
 The browser only talks to the Next.js origin. The Next.js route handler `src/app/api/v1/[...path]/route.ts`
 forwards `/api/v1/*` to `BACKEND_URL`, so there is **no CORS setup and no token in `localStorage`**.
 
+## Free managed deployment (no VPS) — recommended
+
+| Part | Service | Free tier |
+|---|---|---|
+| Client | Vercel Hobby | Next.js hosting; personal / non-commercial use only |
+| API | Render Free web service | Docker, 512 MB; sleeps after 15 idle minutes, ~1 min cold start |
+| Database | MongoDB Atlas M0 | free cluster |
+| Rate-limit Redis | Render Key Value free | created by `render.yaml` and injected as `REDIS_URL` |
+| Email | Brevo / Resend SMTP | free daily quota |
+
+Render gives one free web service 750 instance hours per month. That is enough for this API if it sleeps when idle; do not run a second always-on free service. Free tiers are fine for a demo/portfolio, not for production traffic.
+
+1. **MongoDB Atlas:** create an M0 cluster, a database user, and allow network access. Render Free has no static outbound IP, so use `0.0.0.0/0` while testing (with a strong password), or a paid static-IP/proxy setup. Copy the `mongodb+srv://…` URI.
+2. **API on Render:** *New → Blueprint → connect this repo*. `render.yaml` creates the free API and Redis services. Fill the `sync: false` values:
+   - `MONGODB_URI` — Atlas URI
+   - `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `JUDGE0_API_KEY`
+   - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
+   - `FRONTEND_URL` — your Vercel URL (you can set this after step 3)
+   `JWT_SECRET` is generated automatically. Wait for the health check, then copy the API URL (e.g. `https://prepdost-api.onrender.com`).
+3. **Client on Vercel:** import the repo, set **Root Directory** to `client`, and add:
+   - `BACKEND_URL` = the Render API URL (no trailing slash)
+   - `NEXT_PUBLIC_USE_MOCKS` = `false`
+   - `NEXT_PUBLIC_API_BASE_URL` = `/api/v1`
+   - `GOOGLE_CLIENT_ID` — optional
+   Deploy and copy the Vercel URL.
+4. **Connect them:** set Render's `FRONTEND_URL` to the Vercel URL and redeploy the API.
+5. **Seed once:** from `server/`, run `npm run seed` with `MONGODB_URI` pointing at Atlas. Make an admin with `npm run make-admin -- you@mail.com` using the same Atlas URI.
+6. **Google sign-in (optional):** add the Vercel URL under *Authorized JavaScript origins* and set the same `GOOGLE_CLIENT_ID` on Vercel and Render.
+
+Deploys: CI runs on pull requests, `develop`, and `main`. Vercel and Render deploy `main` automatically; the Render blueprint waits for GitHub checks. The first request after 15 idle minutes can take about a minute, so retry once if the free API is waking up.
+
 ## 0. Accounts / keys you need
 | Service | Used for | Where |
 |---|---|---|
@@ -26,7 +57,10 @@ For SMTP any provider works (Brevo, Resend, Amazon SES, Mailgun, or a Gmail app 
 Create a cluster, a database user, and allow your server's IP (or `0.0.0.0/0` while testing).
 Use the `mongodb+srv://…` string as `MONGODB_URI`. The app uses the `prepdost` database.
 
-## 2. Backend → Railway
+## 2. Backend → Railway (paid alternative)
+
+> Using the free Render path above? Skip this section; `render.yaml` already defines the API.
+
 1. New project → *Deploy from GitHub repo* → set **Root Directory** to `server`. `railway.json` selects the Dockerfile and `/api/v1/health` as the health check.
 2. Variables:
 
@@ -91,16 +125,18 @@ Locally no mail server is needed: `docker-compose.yml` sets `EMAIL_TO_CONSOLE=tr
 - **Judge0 free tier** is rate-limited. If submissions fail with "Execution failed", check your RapidAPI quota first.
 - **LeetCode activity** uses LeetCode's unofficial GraphQL endpoint and can break without notice; the card shows a retry state instead of failing the page.
 
-## 6. CI/CD with your own server and automatic HTTPS (PrepDost v2)
+## 6. Optional: CI/CD on your own VPS
+
+Skip this section for the free Vercel + Render path. The VPS workflow is manual-only.
 
 ```
-git push main ─► CI (typecheck, lint, tests, build) ─► build 2 Docker images ─► GHCR ─► SSH deploy ─► health check
-                                                                                         │
-Browser ─ https ─► Caddy (auto SSL) ─► Next.js client ─► API ─► MongoDB                 └─ docker compose pull + up --wait
+Actions → CD (run manually) ─► CI (typecheck, lint, tests, build) ─► build 2 Docker images ─► GHCR ─► SSH deploy ─► health check
+                                                                                                        │
+Browser ─ https ─► Caddy (auto SSL) ─► Next.js client ─► API ─► MongoDB                                └─ docker compose pull + up --wait
 ```
 
 Files: `.github/workflows/ci.yml`, `.github/workflows/cd.yml`, `docker-compose.prod.yml`, `Caddyfile`, `.env.prod.example`, `ops/vps-setup.sh`.
-Pull requests run CI (plus a Docker build check). Pushes to `main` run CI then deploy. If CI fails, nothing is deployed.
+Pull requests, `develop`, and `main` run CI. The optional VPS deploy is started from *Actions → CD → Run workflow*; it does not run on every push.
 
 ### One-time setup
 1. **Server:** any Ubuntu 22.04/24.04 VPS with a public IP. Run `ops/vps-setup.sh` as root (installs Docker, creates a `deploy` user, opens only 22/80/443).
@@ -117,7 +153,7 @@ Pull requests run CI (plus a Docker build check). Pushes to `main` run CI then d
 | `VPS_KNOWN_HOSTS` | secret | output of `ssh-keyscan -H <server IP>` (pins the server so nobody can impersonate it) |
 | `APP_URL` | variable | `https://prepdost.yourdomain.com` (no trailing slash) |
 
-6. **First deploy:** push to `main`. Watch *Actions → CD*. Until the secrets and `APP_URL` variable exist, CD still builds and pushes the images but skips the SSH deploy step with a warning. Then seed once:
+6. **First deploy:** open *Actions → CD → Run workflow* on `main` with `image_tag` empty. Until the secrets and `APP_URL` variable exist, CD still builds and pushes the images but skips the SSH deploy step with a warning. Then seed once:
    `ssh deploy@<ip> "cd /opt/prepdost && GHCR_OWNER=<github-user-lowercase> docker compose -f docker-compose.prod.yml exec server node dist/scripts/seed.js"`
 
 ### How SSL works here
