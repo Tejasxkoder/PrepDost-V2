@@ -14,11 +14,7 @@ const findDetail = (key: { id?: string; slug?: string }) => {
   return found;
 };
 
-/**
- * There is no code runner in mock mode, so grade by one cheap rule: code that still equals
- * the untouched starter fails every test, anything else "passes". The real backend (Judge0)
- * does the actual execution.
- */
+// Mock judge: untouched starter fails, any edit passes.
 function fakeJudge(
   id: string,
   code: string,

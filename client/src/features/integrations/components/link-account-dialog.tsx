@@ -53,7 +53,6 @@ export function LinkAccountDialog({
     defaultValues: { username: currentUsername ?? "" },
   });
 
-  // fresh form every time the dialog opens
   useEffect(() => {
     if (open) reset({ username: currentUsername ?? "" });
   }, [open, currentUsername, reset]);
