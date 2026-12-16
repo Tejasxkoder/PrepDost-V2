@@ -3,11 +3,7 @@ import { VOICE_PERSONAS } from "@/features/voice/personas";
 import { delay } from "./delay";
 import { mockInterviewsApi, mockVoiceChat } from "./interviews.mock";
 
-/**
- * No speech services in mock mode. The interviewer's "voice" is a silent clip whose length matches
- * the text (so the speaking state, waveform and Replay behave like the real thing), and the answer
- * you record is replaced by a scripted transcript, because there is no speech-to-text to run.
- */
+// Mock voice: silent audio + scripted transcript, no STT/TTS calls.
 const SCRIPTED_ANSWERS = [
   "I would start by clarifying the requirements and constraints, then walk through a simple approach before refining it.",
   "I'd measure first, fix the biggest bottleneck, and verify the improvement with real numbers.",

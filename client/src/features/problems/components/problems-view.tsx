@@ -54,7 +54,6 @@ export function ProblemsView({ company }: ProblemsViewProps) {
     { keepPrevious: true },
   );
 
-  // any filter change returns to page 1
   const update =
     <T,>(setter: (value: T) => void) =>
     (value: T) => {
