@@ -57,7 +57,7 @@ Signed-in users can suggest interview questions from **Company Prep**. To receiv
 1. [console.cloud.google.com](https://console.cloud.google.com) → create/select a project → *APIs & Services* → *OAuth consent screen* (External, app name PrepDost, your email) → publish it so anyone can sign in.
 2. *Credentials* → *Create credentials* → *OAuth client ID* → type **Web application**.
 3. *Authorized JavaScript origins*: `http://localhost:3000` and your real domain (`https://prepdost.example.com`). No redirect URI and no client secret are needed.
-4. Copy the client ID (`…apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` for **both** the server and the client (the root `.env` does this for Docker; on Vercel / Railway add it to each project). Restart; no rebuild is needed.
+4. Copy the client ID (`…apps.googleusercontent.com`) into `GOOGLE_CLIENT_ID` for **both** the server and the client (the root `.env` does this for Docker; on Vercel and Render/Railway add it to each project). Restart; no rebuild is needed.
 Accounts that only use Google have no password: *Forgot password* on the log-in page lets them add one, and *Settings → Change password* tells them so.
 
 ## Admin commands
@@ -89,9 +89,7 @@ CI (`.github/workflows/ci.yml`) runs on PRs, `develop`, and `main`. Free product
 
 ## Docs
 
-- `ARCHITECTURE.md` — stack, request flow (BFF + cookie auth), folder map, backend contract, phases
-- `DEPLOYMENT.md` — Vercel + Railway + Atlas, or Docker + Caddy + GitHub Actions on a VPS (SSL included)
-- `BACKEND_CHANGES.md` — what was added to the original API and why
+- `DEPLOYMENT.md` — Vercel + Render + Railway + Atlas, or Docker + Caddy + GitHub Actions on a VPS (SSL included)
 
 ## Contributing
 

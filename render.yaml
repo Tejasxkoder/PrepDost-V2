@@ -1,9 +1,8 @@
-# Free Render Blueprint for the API. The Next.js client deploys on Vercel.
-# Render -> New -> Blueprint -> connect this repo. Fill the sync:false values in the dashboard.
 services:
   - type: keyvalue
     name: prepdost-redis
     plan: free
+    ipAllowList: []
 
   - type: web
     name: prepdost-api
@@ -12,9 +11,8 @@ services:
     branch: main
     rootDir: server
     dockerfilePath: ./Dockerfile
-    dockerContext: .
     healthCheckPath: /api/v1/health
-    # Wait for GitHub CI before replacing the live API.
+    maxShutdownDelaySeconds: 90
     autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
@@ -47,8 +45,10 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_ID
         value: ""
+      - key: CONTRIBUTION_INBOX
+        value: ""
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "2"
       - key: REDIS_URL
         fromService:
           type: keyvalue
