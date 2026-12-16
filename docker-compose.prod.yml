@@ -1,5 +1,3 @@
-# Production stack with automatic HTTPS. Deployed by .github/workflows/cd.yml.
-# Server layout:  /opt/prepdost/{docker-compose.prod.yml, Caddyfile, .env}   (see .env.prod.example)
 name: prepdost
 
 services:
@@ -9,7 +7,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "443:443/udp" # HTTP/3
+      - "443:443/udp"
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
@@ -44,7 +42,8 @@ services:
       JUDGE0_URL: ${JUDGE0_URL:-https://judge0-ce.p.rapidapi.com}
       JUDGE0_API_KEY: ${JUDGE0_API_KEY:?set JUDGE0_API_KEY in .env}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-      # Real email is mandatory in production: the server refuses to boot without these.
+      CONTRIBUTION_INBOX: ${CONTRIBUTION_INBOX:-}
+      # Required in production: the server refuses to boot without email settings.
       SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env (email codes need a mail server)}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:?set SMTP_USER in .env}
@@ -54,7 +53,7 @@ services:
       FRONTEND_URL: https://${DOMAIN}
       TRUST_PROXY_HOPS: 1 # Caddy -> Next.js -> API: the Next.js proxy forwards the real client IP
       REDIS_URL: redis://redis:6379
-    # a deploy waits this long for running requests (AI replies take up to 60 s) before stopping the container
+    # Wait for in-flight AI replies before stopping.
     stop_grace_period: 80s
     depends_on:
       mongo:
@@ -62,7 +61,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Only rate-limit counters live here: nothing is written to disk and memory is capped.
+  # Rate-limit counters only; no persistence.
   redis:
     image: redis:7-alpine
     restart: unless-stopped

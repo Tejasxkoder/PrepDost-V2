@@ -1,7 +1,7 @@
 # Deploying PrepDost
 
 ```
-Browser ──► Next.js (Vercel / Docker) ──► Express API (Railway / Docker) ──► MongoDB Atlas
+Browser ──► Next.js (Vercel / Docker) ──► Express API (Render / Railway / Docker) ──► MongoDB Atlas
               │  /api/v1/* proxy (BFF)        │                              Judge0 · OpenRouter · Deepgram
               └─ JWT lives in an httpOnly cookie, never in browser JS
 ```
@@ -78,7 +78,7 @@ Use the `mongodb+srv://…` string as `MONGODB_URI`. The app uses the `prepdost`
 | `REDIS_URL` | optional, **needed before you run 2+ server instances** so rate limits are shared. In Railway add a Redis service and reference its URL, e.g. `${{Redis.REDIS_URL}}` (use your Redis service's name) |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `75`. How long Railway waits between stopping the old deploy and killing it. It must be longer than `SHUTDOWN_TIMEOUT_MS` (default 70 s), otherwise running AI replies are cut at every deploy |
 | `APP_TIMEZONE` | optional, default `Asia/Kolkata`. The time zone streak days are counted in |
-| `TRUST_PROXY_HOPS` | `1` (default). Behind Vercel → Railway the API may see Vercel's IP for every user (one shared rate-limit bucket); if so set it to `2` |
+| `TRUST_PROXY_HOPS` | `1` (default). Behind Vercel and Render/Railway the API may see the proxy IP for every user (one shared rate-limit bucket); the Render blueprint sets it to `2` |
 
 In production the server **refuses to start** if a required variable is missing, and says which one.
 3. Seed the 12 starter DSA problems once (safe to re-run, it upserts by slug):
@@ -173,7 +173,7 @@ Every image is also tagged with its commit SHA. In *Actions → CD → Run workf
 `cd /opt/prepdost && GHCR_OWNER=<user> IMAGE_TAG=<older-sha> docker compose -f docker-compose.prod.yml up -d`
 
 ### Managed alternative (no server to look after)
-Vercel (client) and Railway (server) already redeploy on every push to `main`, and both issue HTTPS certificates automatically once you add a custom domain (a CNAME or A record they show you). In Railway's service settings look for the *Wait for CI* option so a failing CI blocks the deploy. Use this path if you do not want to maintain a VPS.
+Render (free) or Railway (paid) hosts the API, Vercel hosts the client, and both redeploy on push to `main` with automatic HTTPS. Render uses the blueprint in `render.yaml` and waits for GitHub checks before deploying; Railway uses `server/railway.json`.
 
 ### Notes
 - Docker publishes ports itself and bypasses `ufw`: that is why only Caddy publishes ports; MongoDB, the API and Next.js stay on the internal network.
