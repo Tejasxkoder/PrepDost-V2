@@ -1,3 +1,4 @@
+import mongoose from "mongoose"
 import { InterviewModel, type IInterview } from "../models/interview.model.js"
 import {
   getInterviewResponse,
@@ -74,6 +75,25 @@ export const createInterview = async (
 
 }
 
+export const assertInterviewOpen = async (
+  interviewId: string,
+  userId: string
+) => {
+  if (!mongoose.isValidObjectId(interviewId)) {
+    throw new Error("Interview not found")
+  }
+
+  const interview = await InterviewModel.findOne({
+    _id: interviewId,
+    user: userId,
+  }).select("status")
+
+  if (!interview) throw new Error("Interview not found")
+  if (interview.status === "completed") throw new Error("Interview already completed")
+  if (interview.status === "abandoned") throw new Error("Interview was abandoned")
+  return interview
+}
+
 export const sendMessage = async (
   interviewId: string,
   userId: string,
@@ -81,6 +101,8 @@ export const sendMessage = async (
   voiceOverride?: string,
   maxMessages = MAX_INTERVIEW_MESSAGES
 ) => {
+  await assertInterviewOpen(interviewId, userId)
+
   const interview = await InterviewModel.findOne({
     _id: interviewId,
     user: userId,
@@ -170,6 +192,10 @@ export const getInterviewById = async (
   interviewId: string,
   userId: string
 ) => {
+  if (!mongoose.isValidObjectId(interviewId)) {
+    throw new Error("Interview not found")
+  }
+
   const interview = await InterviewModel.findOne({
     _id: interviewId,
     user: userId,

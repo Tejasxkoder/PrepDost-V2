@@ -1,11 +1,15 @@
 import { ProblemModel } from "../models/problem.model.js"
+import type { CreateProblemInput } from "../schemas/problem.schema.js"
 import { z } from "zod"
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 export const getProblemFiltersSchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard"]).optional(),
-  tag: z.string().optional(),
-  company: z.string().optional(),
-  search: z.string().optional(),
+  tag: z.string().max(100).optional(),
+  company: z.string().max(100).optional(),
+  search: z.string().max(100).optional(),
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(50).default(20),
 })
@@ -17,11 +21,14 @@ export const getAllProblems = async (filters: ProblemFilters) => {
 
   if (filters.difficulty) query.difficulty = filters.difficulty
   if (filters.tag) query.tags = filters.tag
-  if (filters.company) query.companies = { $regex: filters.company, $options: "i" }
+  if (filters.company) {
+    query.companies = { $regex: escapeRegex(filters.company), $options: "i" }
+  }
   if (filters.search) {
+    const search = escapeRegex(filters.search)
     query.$or = [
-      { title: { $regex: filters.search, $options: "i" } },
-      { description: { $regex: filters.search, $options: "i" } },
+      { title: { $regex: search, $options: "i" } },
+      { description: { $regex: search, $options: "i" } },
     ]
   }
 
@@ -60,7 +67,7 @@ export const getProblemBySlug = async (slug: string) => {
   }
 }
 
-export const createProblem = async (data: any) => {
+export const createProblem = async (data: CreateProblemInput) => {
   const slug = data.title
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -104,7 +111,6 @@ export interface CompanySummary {
   problemCount: number
 }
 
-/** Distinct companies derived from active problems, most problems first. */
 export const getCompanies = async (): Promise<CompanySummary[]> => {
   const rows = await ProblemModel.aggregate<{ _id: string; count: number }>([
     { $match: { isActive: true } },

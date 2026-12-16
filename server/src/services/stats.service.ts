@@ -180,12 +180,16 @@ const getRecentActivity = async (userId: string) => {
 }
 
 const calculateStreak = async (userId: string) => {
+  // Two years is enough for the streak UI and keeps this query bounded.
+  const since = new Date(Date.now() - 730 * 86400000)
   const activities = await ActivityModel.find({
     user: userId,
     type: { $in: ["interview_completed", "problem_solved"] },
+    createdAt: { $gte: since },
   })
     .sort({ createdAt: -1 })
     .select("createdAt")
+    .limit(1000)
 
   if (activities.length === 0) {
     return { current: 0, longest: 0, lastActive: null }
@@ -296,6 +300,9 @@ const notifyFromActivity = async (
       title: "Problem solved",
       body: `You solved ${metadata.problemTitle ?? "a problem"}. Keep going!`,
       href: "/dsa",
+      dedupeKey: metadata.problemId
+        ? `solved-${metadata.problemId}`
+        : undefined,
     })
   }
 

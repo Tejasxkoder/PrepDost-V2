@@ -6,9 +6,7 @@ let shuttingDown = false
 export const isShuttingDown = (): boolean => shuttingDown
 
 interface ShutdownOptions {
-  /** How long running requests may keep going before the process is stopped anyway. */
   drainMs: number
-  /** Runs once the server has finished every request (close database, Redis...). */
   cleanup: () => Promise<void>
   exit?: (code: number) => void
 }

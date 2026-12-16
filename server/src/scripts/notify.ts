@@ -104,7 +104,6 @@ const run = async (): Promise<void> => {
       const inserted = await NotificationModel.insertMany(docs.slice(i, i + CHUNK), { ordered: false })
       sent += inserted.length
     } catch (error) {
-      // With --key, users who already got this notification are skipped (duplicate key); the rest still go out.
       const partial = error as { code?: number; insertedDocs?: unknown[]; result?: { insertedCount?: number } }
       if (partial.code !== 11000 && !values.key) throw error
       sent += partial.insertedDocs?.length ?? partial.result?.insertedCount ?? 0

@@ -1,9 +1,12 @@
+import mongoose from "mongoose"
 import { SubmissionModel } from "../models/submission.model.js"
 import { ProblemModel } from "../models/problem.model.js"
 import { runCodeAgainstTests } from "./judge.service.js"
 import { reviewCode } from "./ai.service.js"
+import { failureStatus } from "./submission-status.js"
 import type { Language } from "../models/submission.model.js"
 import { logActivity } from "./stats.service.js"
+import { logger } from "../utils/logger.js"
 
 export const submitCode = async (
   userId: string,
@@ -11,10 +14,18 @@ export const submitCode = async (
   code: string,
   language: Language
 ) => {
-  const problem = await ProblemModel.findById(problemId).select(
-    "+testCases +solution"
-  )
+  if (!mongoose.isValidObjectId(problemId)) {
+    throw new Error("Problem not found")
+  }
+
+  const problem = await ProblemModel.findOne({
+    _id: problemId,
+    isActive: true,
+  }).select("+testCases +solution")
   if (!problem) throw new Error("Problem not found")
+  if (problem.testCases.length === 0) {
+    throw new Error("This problem has no test cases")
+  }
 
   await ProblemModel.findByIdAndUpdate(problemId, {
     $inc: { attemptCount: 1 },
@@ -33,20 +44,8 @@ export const submitCode = async (
       await runCodeAgainstTests(code, language, problem.testCases)
 
     const totalTests = problem.testCases.length
-    const allPassed = passedCount === totalTests
-
-    let status: string = "wrong-answer"
-    if (allPassed) status = "accepted"
-    else {
-      const failedResult = results.find((r) => !r.passed)
-      if (failedResult?.error?.includes("Time Limit")) {
-        status = "time-limit-exceeded"
-      } else if (failedResult?.error?.includes("Compilation")) {
-        status = "compilation-error"
-      } else if (failedResult?.error) {
-        status = "runtime-error"
-      }
-    }
+    const status = failureStatus(results, totalTests)
+    const allPassed = status === "accepted"
 
     let aiReview = null
     if (passedCount >= Math.floor(totalTests / 2)) {
@@ -57,11 +56,14 @@ export const submitCode = async (
           language,
           results
         )
-      } catch {
+      } catch (error) {
+        logger.warn("ai.review", "Code review failed", {
+          message: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 
-    submission.status = status as any
+    submission.status = status
     // Hidden tests are judged server-side only: never persist (or return) their
     // input / expected output, otherwise a failed submission would leak the answers.
     submission.testResults = results.map((result, index) =>
@@ -147,6 +149,10 @@ export const runSamples = async (
   code: string,
   language: Language
 ) => {
+  if (!mongoose.isValidObjectId(problemId)) {
+    throw new Error("Problem not found")
+  }
+
   const problem = await ProblemModel.findById(problemId).select("testCases isActive")
   if (!problem || !problem.isActive) throw new Error("Problem not found")
 

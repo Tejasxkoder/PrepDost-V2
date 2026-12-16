@@ -9,13 +9,19 @@ import {
   getCompanies,
   getProblemFiltersSchema,
 } from "../services/problem.service.js"
+import { createProblemSchema } from "../schemas/problem.schema.js"
 
 export const list = async (req: Request, res: Response): Promise<void> => {
+  const parsed = getProblemFiltersSchema.safeParse(req.query)
+  if (!parsed.success) {
+    sendError(res, "Invalid problem filters", 400)
+    return
+  }
+
   try {
-    const filters = getProblemFiltersSchema.parse(req.query)
-    const result = await getAllProblems(filters)
+    const result = await getAllProblems(parsed.data)
     sendSuccess(res, "Problems fetched", result)
-  } catch (error) {
+  } catch {
     sendError(res, "Failed to fetch problems", 500)
   }
 }
@@ -36,8 +42,14 @@ export const create = async (
   req: AuthRequest,
   res: Response
 ): Promise<void> => {
+  const parsed = createProblemSchema.safeParse(req.body)
+  if (!parsed.success) {
+    sendError(res, "Invalid problem data", 400)
+    return
+  }
+
   try {
-    const problem = await createProblem(req.body)
+    const problem = await createProblem(parsed.data)
     sendSuccess(res, "Problem created", problem, 201)
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to create"

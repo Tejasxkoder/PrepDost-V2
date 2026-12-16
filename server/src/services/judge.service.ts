@@ -19,7 +19,7 @@ interface Judge0Result {
   memory: number | null
 }
 
-const STATUS = {
+export const JUDGE0_STATUS = {
   ACCEPTED: 3,
   WRONG_ANSWER: 4,
   TIME_LIMIT: 5,
@@ -30,7 +30,7 @@ const STATUS = {
   RUNTIME_ERROR_SIGABRT: 10,
   RUNTIME_ERROR_NZEC: 11,
   RUNTIME_ERROR_OTHER: 12,
-}
+} as const
 
 const submitToJudge0 = async (
   code: string,
@@ -53,6 +53,7 @@ const submitToJudge0 = async (
       cpu_time_limit: 5,
       memory_limit: 256000,
     }),
+    signal: AbortSignal.timeout(15_000),
   })
 
   if (!response.ok) {
@@ -68,6 +69,7 @@ export interface TestRunResult {
   expected: string
   actual: string
   error?: string
+  statusId?: number
   executionTimeMs?: number
   memoryUsedMb?: number
 }
@@ -106,7 +108,8 @@ export const runCodeAgainstTests = async (
 
       const actual = (result.stdout || "").trim()
       const expected = testCase.expectedOutput.trim()
-      const passed = result.status.id === STATUS.ACCEPTED || actual === expected
+      const passed =
+        result.status.id === JUDGE0_STATUS.ACCEPTED || actual === expected
 
       results.push({
         passed,
@@ -117,6 +120,7 @@ export const runCodeAgainstTests = async (
           result.stderr ||
           result.compile_output ||
           undefined,
+        statusId: result.status.id,
         executionTimeMs: executionMs,
         memoryUsedMb: memoryMb,
       })

@@ -1,4 +1,5 @@
 import {
+  assertInterviewOpen,
   createInterview,
   sendMessage,
 } from "./interview.service.js";
@@ -92,6 +93,8 @@ export async function sendVoiceMessage(
     voice?: string;
   }
 ): Promise<VoiceTurnResult> {
+  await assertInterviewOpen(interviewId, userId);
+
   logger.info(
     "interview.voice",
     "Transcribing candidate answer",

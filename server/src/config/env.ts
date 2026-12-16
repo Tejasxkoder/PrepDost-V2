@@ -15,11 +15,17 @@ const envSchema = z
 
     JWT_SECRET: z
       .string()
-      .min(32, "JWT_SECRET must be at least 32 characters"),
+      .min(32, "JWT_SECRET must be at least 32 characters")
+      .refine(
+        (value) => !value.startsWith("replace-with-"),
+        "JWT_SECRET must not use the example placeholder"
+      ),
 
     JWT_EXPIRES_IN: z.string().default("7d"),
 
     FRONTEND_URL: z.string().default("http://localhost:3000"),
+
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
     OPENROUTER_API_KEY: z
       .string()

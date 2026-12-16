@@ -9,6 +9,8 @@ import { getVoiceOption } from "../types/voice.types.js"
 const client = new OpenAI({
   apiKey: process.env.OPENROUTER_API_KEY!,
   baseURL: "https://openrouter.ai/api/v1",
+  timeout: 20_000,
+  maxRetries: 1,
 })
 
 export const MAX_INTERVIEW_MESSAGES = 10
@@ -312,7 +314,10 @@ Respond ONLY with valid JSON (no markdown, no explanation):
 `
 
   const response = await client.chat.completions.create({
-    model: process.env.CODE_REVIEW_MODEL!,
+    model:
+      process.env.CODE_REVIEW_MODEL ||
+      process.env.INTERVIEW_MODEL ||
+      "deepseek/deepseek-chat-v3-0324:free",
     messages: [
       {
         role: "system",
