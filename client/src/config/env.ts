@@ -4,7 +4,7 @@ const schema = z.object({
   NEXT_PUBLIC_API_BASE_URL: z.string().min(1).default("/api/v1"),
   NEXT_PUBLIC_USE_MOCKS: z
     .enum(["true", "false"])
-    .default("true")
+    .default("false")
     .transform((v) => v === "true"),
 });
 
