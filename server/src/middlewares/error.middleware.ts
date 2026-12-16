@@ -52,10 +52,14 @@ export const errorHandler = (
     return;
   }
 
+  const errorStatus =
+    error as { status?: unknown; statusCode?: unknown } | null;
   const status =
-    typeof (error as { statusCode?: unknown })?.statusCode === "number"
-      ? (error as { statusCode: number }).statusCode
-      : 500;
+    typeof errorStatus?.status === "number"
+      ? errorStatus.status
+      : typeof errorStatus?.statusCode === "number"
+        ? errorStatus.statusCode
+        : 500;
 
   logger.error("api.error", `${req.method} ${req.originalUrl} failed`, {
     message: error instanceof Error ? error.message : String(error),

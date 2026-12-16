@@ -1,6 +1,12 @@
 import type { Request, Response, NextFunction } from "express";
+import { z } from "zod";
 import * as voiceService from "../services/voice.service.js";
 import { logger } from "../utils/logger.js";
+
+const speakSchema = z.object({
+  text: z.string().trim().min(1, "text is required").max(10_000, "text is too long"),
+  voice: z.string().max(100).optional(),
+});
 
 export async function healthCheckController(
   _req: Request,
@@ -64,13 +70,16 @@ export async function textToSpeechController(
   next: NextFunction
 ): Promise<void> {
   try {
-    const { text, voice } = req.body as { text?: string; voice?: string };
-
-    if (!text) {
-      res.status(400).json({ success: false, message: "text is required" });
+    const validation = speakSchema.safeParse(req.body);
+    if (!validation.success) {
+      res.status(400).json({
+        success: false,
+        message: validation.error.issues[0]?.message ?? "Invalid speech request",
+      });
       return;
     }
 
+    const { text, voice } = validation.data;
     logger.info("api.speak", "Incoming TTS request", { chars: text.length, voice: voice ?? "(default)" });
 
     const audioBuffer = await voiceService.generateInterviewSpeech(text, voice);
