@@ -12,7 +12,6 @@ services:
     rootDir: server
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/health
-    maxShutdownDelaySeconds: 90
     autoDeployTrigger: checksPass
     envVars:
       - key: NODE_ENV
@@ -29,18 +28,28 @@ services:
         value: https://ce.judge0.com
       - key: JUDGE0_API_KEY
         value: ""
+      - key: GROQ_API_KEY
+        value: ""
+      - key: GEMINI_API_KEY
+        value: ""
       - key: GITHUB_TOKEN
         value: ""
+      - key: BREVO_API_KEY
+        value: ""
+      - key: RESEND_API_KEY
+        value: ""
       - key: SMTP_HOST
-        sync: false
+        value: ""
       - key: SMTP_PORT
         value: "587"
       - key: SMTP_USER
-        sync: false
+        value: ""
       - key: SMTP_PASS
-        sync: false
+        value: ""
       - key: MAIL_FROM
-        sync: false
+        value: ""
+      - key: EMAIL_TO_CONSOLE
+        value: "true"
       - key: FRONTEND_URL
         sync: false
       - key: GOOGLE_CLIENT_ID
