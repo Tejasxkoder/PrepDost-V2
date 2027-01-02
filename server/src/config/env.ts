@@ -35,11 +35,9 @@ const envSchema = z
       .string()
       .min(1, "DEEPGRAM_API_KEY is required"),
 
-    JUDGE0_URL: z.string().default("https://judge0-ce.p.rapidapi.com"),
+    JUDGE0_URL: z.string().default("https://ce.judge0.com"),
 
-    JUDGE0_API_KEY: z
-      .string()
-      .min(1, "JUDGE0_API_KEY is required"),
+    JUDGE0_API_KEY: z.string().optional().default(""),
 
     SMTP_HOST: z.string().optional(),
 
@@ -63,6 +61,14 @@ const envSchema = z
     EMAIL_TO_CONSOLE: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    if (env.JUDGE0_URL.includes("rapidapi.com") && !env.JUDGE0_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["JUDGE0_API_KEY"],
+        message: "JUDGE0_API_KEY is required when using RapidAPI Judge0",
+      });
+    }
+
     if (
       env.NODE_ENV !== "production" ||
       env.EMAIL_TO_CONSOLE === "true"

@@ -81,7 +81,7 @@ Use the `mongodb+srv://…` string as `MONGODB_URI`. The app uses the `prepdost`
 | `TRUST_PROXY_HOPS` | `1` (default). Behind Vercel and Render/Railway the API may see the proxy IP for every user (one shared rate-limit bucket); the Render blueprint sets it to `2` |
 
 In production the server **refuses to start** if a required variable is missing, and says which one.
-3. Seed the 12 starter DSA problems once (safe to re-run, it upserts by slug):
+3. Seed the 27 starter DSA problems once (safe to re-run, it upserts by slug):
    `railway run --service <server> npm run seed` *(or run `npm run seed` locally with the production `MONGODB_URI`)*.
 
 ## 3. Frontend → Vercel

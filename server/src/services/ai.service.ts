@@ -1,17 +1,94 @@
 import OpenAI from "openai"
+import type { ChatCompletionCreateParamsNonStreaming } from "openai/resources/chat/completions"
 import type {
   InterviewType,
   Difficulty,
   IMessage,
 } from "../models/interview.model.js"
 import { getVoiceOption } from "../types/voice.types.js"
+import { logger } from "../utils/logger.js"
 
-const client = new OpenAI({
-  apiKey: process.env.OPENROUTER_API_KEY!,
-  baseURL: "https://openrouter.ai/api/v1",
-  timeout: 20_000,
-  maxRetries: 1,
-})
+interface AIProvider {
+  name: string
+  client: OpenAI
+  model: string
+}
+
+function getProviders(openRouterModel: string): AIProvider[] {
+  const providers: AIProvider[] = []
+
+  if (process.env.OPENROUTER_API_KEY) {
+    providers.push({
+      name: "openrouter",
+      client: new OpenAI({
+        apiKey: process.env.OPENROUTER_API_KEY,
+        baseURL: "https://openrouter.ai/api/v1",
+        timeout: 20_000,
+        maxRetries: 1,
+      }),
+      model: openRouterModel,
+    })
+  }
+
+  if (process.env.GROQ_API_KEY) {
+    providers.push({
+      name: "groq",
+      client: new OpenAI({
+        apiKey: process.env.GROQ_API_KEY,
+        baseURL: "https://api.groq.com/openai/v1",
+        timeout: 20_000,
+        maxRetries: 1,
+      }),
+      model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+    })
+  }
+
+  if (process.env.GEMINI_API_KEY) {
+    providers.push({
+      name: "gemini",
+      client: new OpenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        baseURL: "https://generativelanguage.googleapis.com/v1beta/openai/",
+        timeout: 20_000,
+        maxRetries: 1,
+      }),
+      model: process.env.GEMINI_MODEL || "gemini-2.0-flash",
+    })
+  }
+
+  return providers
+}
+
+async function createChatCompletion(
+  params: Omit<ChatCompletionCreateParamsNonStreaming, "model">,
+  openRouterModel: string
+) {
+  const providers = getProviders(openRouterModel)
+  if (providers.length === 0) {
+    throw new Error("No AI provider key configured (OPENROUTER_API_KEY, GROQ_API_KEY, or GEMINI_API_KEY)")
+  }
+
+  let lastError: unknown
+  for (const provider of providers) {
+    try {
+      const response = await provider.client.chat.completions.create({
+        ...params,
+        model: provider.model,
+      })
+      if (response.choices[0]?.message?.content) {
+        return response
+      }
+      lastError = new Error(`Empty AI response from ${provider.name}`)
+    } catch (error) {
+      lastError = error
+      logger.warn("ai.fallback", `${provider.name} failed, trying next provider`, {
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("All AI providers failed")
+}
 
 export const MAX_INTERVIEW_MESSAGES = 10
 export const MAX_VOICE_INTERVIEW_QUESTIONS = 7
@@ -162,12 +239,8 @@ export const getInterviewResponse = async (
     content: m.content,
   }))
 
-  const response =
-    await client.chat.completions.create({
-      model:
-        process.env.INTERVIEW_MODEL ||
-        "deepseek/deepseek-chat-v3-0324:free",
-
+  const response = await createChatCompletion(
+    {
       messages: [
         {
           role: "system",
@@ -194,7 +267,9 @@ export const getInterviewResponse = async (
 
       max_tokens: 1024,
       temperature: 0.7,
-    })
+    },
+    process.env.INTERVIEW_MODEL || "google/gemma-4-31b-it:free"
+  )
 
   const content =
     response.choices[0]?.message?.content
@@ -235,12 +310,8 @@ export const generateFeedback = async (
   type: InterviewType,
   company: string
 ) => {
-  const response =
-    await client.chat.completions.create({
-      model:
-        process.env.INTERVIEW_MODEL ||
-        "deepseek/deepseek-chat-v3-0324:free",
-
+  const response = await createChatCompletion(
+    {
       messages: [
         {
           role: "user",
@@ -254,7 +325,9 @@ export const generateFeedback = async (
 
       max_tokens: 2048,
       temperature: 0.3,
-    })
+    },
+    process.env.INTERVIEW_MODEL || "google/gemma-4-31b-it:free"
+  )
 
   const content =
     response.choices[0]?.message?.content
@@ -313,28 +386,29 @@ Respond ONLY with valid JSON (no markdown, no explanation):
 }
 `
 
-  const response = await client.chat.completions.create({
-    model:
-      process.env.CODE_REVIEW_MODEL ||
-      process.env.INTERVIEW_MODEL ||
-      "deepseek/deepseek-chat-v3-0324:free",
-    messages: [
-      {
-        role: "system",
-        content:
-          "You are an expert competitive programming mentor. Always respond with valid JSON only. Do not wrap the response in markdown.",
+  const response = await createChatCompletion(
+    {
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are an expert competitive programming mentor. Always respond with valid JSON only. Do not wrap the response in markdown.",
+        },
+        {
+          role: "user",
+          content: prompt,
+        },
+      ],
+      temperature: 0.3,
+      max_tokens: 1024,
+      response_format: {
+        type: "json_object",
       },
-      {
-        role: "user",
-        content: prompt,
-      },
-    ],
-    temperature: 0.3,
-    max_tokens: 1024,
-    response_format: {
-      type: "json_object",
     },
-  })
+    process.env.CODE_REVIEW_MODEL ||
+      process.env.INTERVIEW_MODEL ||
+      "google/gemma-4-31b-it:free"
+  )
 
   const content = response.choices[0]?.message?.content
 

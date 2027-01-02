@@ -1,12 +1,12 @@
 export const LANGUAGE_IDS: Record<string, number> = {
-  javascript: 93, 
-  python: 71,     
-  java: 62,       
-  cpp: 54,        
+  javascript: 93,
+  python: 71,
+  java: 62,
+  cpp: 54,
 }
 
 const JUDGE0_URL =
-  process.env.JUDGE0_URL || "https://judge0-ce.p.rapidapi.com"
+  process.env.JUDGE0_URL || "https://ce.judge0.com"
 
 const JUDGE0_API_KEY = process.env.JUDGE0_API_KEY || ""
 
@@ -38,13 +38,21 @@ const submitToJudge0 = async (
   stdin: string,
   expectedOutput: string
 ): Promise<Judge0Result> => {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  }
+  if (JUDGE0_URL.includes("rapidapi.com") && JUDGE0_API_KEY) {
+    headers["X-RapidAPI-Key"] = JUDGE0_API_KEY
+    headers["X-RapidAPI-Host"] = "judge0-ce.p.rapidapi.com"
+  } else if (JUDGE0_URL.includes("onlinecompiler.io") && JUDGE0_API_KEY) {
+    headers["Authorization"] = JUDGE0_API_KEY
+  } else if (JUDGE0_API_KEY) {
+    headers["X-Auth-Token"] = JUDGE0_API_KEY
+  }
+
   const response = await fetch(`${JUDGE0_URL}/submissions?wait=true`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-RapidAPI-Key": JUDGE0_API_KEY,
-      "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
-    },
+    headers,
     body: JSON.stringify({
       source_code: code,
       language_id: languageId,

@@ -26,9 +26,9 @@ services:
       - key: DEEPGRAM_API_KEY
         sync: false
       - key: JUDGE0_URL
-        value: https://judge0-ce.p.rapidapi.com
+        value: https://ce.judge0.com
       - key: JUDGE0_API_KEY
-        sync: false
+        value: ""
       - key: GITHUB_TOKEN
         value: ""
       - key: SMTP_HOST

@@ -19,7 +19,7 @@ server/   Express 5 · Mongoose · JWT · OpenRouter (AI) · Judge0 · Deepgram 
 ```bash
 cp .env.example .env              # fill JWT_SECRET, OPENROUTER_API_KEY, DEEPGRAM_API_KEY, JUDGE0_API_KEY
 docker compose up --build         # client http://localhost:3000, API stays internal
-docker compose exec server node dist/scripts/seed.js   # once: loads the 12 DSA problems
+docker compose exec server node dist/scripts/seed.js   # once: loads the 27 DSA problems
 docker compose logs -f server     # sign-up / reset codes are printed here until you set SMTP_* (see below)
 ```
 
@@ -66,7 +66,7 @@ There is no admin UI on purpose: admin rights are changed only by someone who al
 
 | What | Local | Docker (local stack) | Production VPS |
 | --- | --- | --- | --- |
-| Load / refresh the 12 DSA problems (safe to repeat) | `npm run seed` | `docker compose exec server node dist/scripts/seed.js` | `cd /opt/prepdost && GHCR_OWNER=<user> docker compose -f docker-compose.prod.yml exec server node dist/scripts/seed.js` |
+| Load / refresh the 27 DSA problems (safe to repeat) | `npm run seed` | `docker compose exec server node dist/scripts/seed.js` | `cd /opt/prepdost && GHCR_OWNER=<user> docker compose -f docker-compose.prod.yml exec server node dist/scripts/seed.js` |
 | Make someone admin (they must have signed up) | `npm run make-admin -- them@mail.com` | `docker compose exec server node dist/scripts/make-admin.js them@mail.com` | same prefix as seed, `make-admin.js them@mail.com` |
 | Remove admin | `npm run make-admin -- them@mail.com --remove` | `… make-admin.js them@mail.com --remove` | same |
 | Notify every active user | `npm run notify -- --title "Voice interviews are live" --body "Try the avatar interviewer." --href /voice --kind feature` | `docker compose exec server node dist/scripts/notify.js --title … --body …` | same prefix |
