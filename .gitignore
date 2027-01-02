@@ -29,3 +29,5 @@ pids/
 .cursor/
 .cursor-cache/
 .claude/
+.agents/
+skills-lock.json
