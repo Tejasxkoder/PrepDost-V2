@@ -17,17 +17,16 @@ forwards `/api/v1/*` to `BACKEND_URL`, so there is **no CORS setup and no token 
 | API | Render Free web service | Docker, 512 MB; sleeps after 15 idle minutes, ~1 min cold start |
 | Database | MongoDB Atlas M0 | free cluster |
 | Rate-limit Redis | Render Key Value free | created by `render.yaml` and injected as `REDIS_URL` |
-| Email | Brevo / Resend SMTP | free daily quota |
+| Email | Brevo / Resend HTTP API | free daily quota (Render Free blocks SMTP ports 25/465/587) |
 
 Render gives one free web service 750 instance hours per month. That is enough for this API if it sleeps when idle; do not run a second always-on free service. Free tiers are fine for a demo/portfolio, not for production traffic.
 
 1. **MongoDB Atlas:** create an M0 cluster, a database user, and allow network access. Render Free has no static outbound IP, so use `0.0.0.0/0` while testing (with a strong password), or a paid static-IP/proxy setup. Copy the `mongodb+srv://…` URI.
 2. **API on Render:** *New → Blueprint → connect this repo*. `render.yaml` creates the free API and Redis services. Fill the `sync: false` values:
    - `MONGODB_URI` — Atlas URI
-   - `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`, `JUDGE0_API_KEY`
-   - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
+   - `OPENROUTER_API_KEY`, `DEEPGRAM_API_KEY`
    - `FRONTEND_URL` — your Vercel URL (you can set this after step 3)
-   `JWT_SECRET` is generated automatically. Wait for the health check, then copy the API URL (e.g. `https://prepdost-api.onrender.com`).
+   `JWT_SECRET` is generated automatically. After the first deploy, add `BREVO_API_KEY` (or `RESEND_API_KEY`) and `MAIL_FROM` in the service's Environment tab to send real emails; until then `EMAIL_TO_CONSOLE=true` prints verification codes in the Render logs. Wait for the health check, then copy the API URL (e.g. `https://prepdost-api.onrender.com`).
 3. **Client on Vercel:** import the repo, set **Root Directory** to `client`, and add:
    - `BACKEND_URL` = the Render API URL (no trailing slash)
    - `NEXT_PUBLIC_USE_MOCKS` = `false`
@@ -35,7 +34,7 @@ Render gives one free web service 750 instance hours per month. That is enough f
    - `GOOGLE_CLIENT_ID` — optional
    Deploy and copy the Vercel URL.
 4. **Connect them:** set Render's `FRONTEND_URL` to the Vercel URL and redeploy the API.
-5. **Seed once:** from `server/`, run `npm run seed` with `MONGODB_URI` pointing at Atlas. Make an admin with `npm run make-admin -- you@mail.com` using the same Atlas URI.
+5. **Seed once (only for a fresh database):** from `server/`, run `npm run seed` with `MONGODB_URI` pointing at Atlas. Make an admin with `npm run make-admin -- you@mail.com` using the same Atlas URI.
 6. **Google sign-in (optional):** add the Vercel URL under *Authorized JavaScript origins* and set the same `GOOGLE_CLIENT_ID` on Vercel and Render.
 
 Deploys: CI runs on pull requests, `develop`, and `main`. Vercel and Render deploy `main` automatically; the Render blueprint waits for GitHub checks. The first request after 15 idle minutes can take about a minute, so retry once if the free API is waking up.

@@ -39,6 +39,10 @@ const envSchema = z
 
     JUDGE0_API_KEY: z.string().optional().default(""),
 
+    BREVO_API_KEY: z.string().optional(),
+
+    RESEND_API_KEY: z.string().optional(),
+
     SMTP_HOST: z.string().optional(),
 
     SMTP_PORT: z.preprocess(
@@ -71,7 +75,9 @@ const envSchema = z
 
     if (
       env.NODE_ENV !== "production" ||
-      env.EMAIL_TO_CONSOLE === "true"
+      env.EMAIL_TO_CONSOLE === "true" ||
+      env.BREVO_API_KEY?.trim() ||
+      env.RESEND_API_KEY?.trim()
     ) {
       return;
     }

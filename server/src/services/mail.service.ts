@@ -42,7 +42,73 @@ const getTransport = (): Transporter | null => {
 export const mailFrom = (): string =>
   process.env.MAIL_FROM ?? "PrepDost <no-reply@localhost>"
 
+function parseSender(from: string): { name?: string; email: string } {
+  const match = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/)
+  if (match) return { ...(match[1] ? { name: match[1] } : {}), email: match[2] }
+  return { email: from.trim() }
+}
+
+async function sendViaBrevo(message: MailMessage): Promise<void> {
+  const sender = parseSender(mailFrom())
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY!.trim(),
+      "content-type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: message.to }],
+      subject: message.subject,
+      textContent: message.text,
+      htmlContent: message.html,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    const details = await response.text().catch(() => "")
+    throw new Error(
+      `Brevo email API failed (${response.status}): ${details.slice(0, 300)}`
+    )
+  }
+}
+
+async function sendViaResend(message: MailMessage): Promise<void> {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY!.trim()}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      from: mailFrom(),
+      to: [message.to],
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    }),
+    signal: AbortSignal.timeout(15_000),
+  })
+  if (!response.ok) {
+    const details = await response.text().catch(() => "")
+    throw new Error(
+      `Resend email API failed (${response.status}): ${details.slice(0, 300)}`
+    )
+  }
+}
+
 export const sendMail = async (message: MailMessage): Promise<void> => {
+  // Render Free blocks outbound SMTP ports (25/465/587), so HTTP APIs are preferred.
+  if (process.env.BREVO_API_KEY?.trim()) {
+    await sendViaBrevo(message)
+    return
+  }
+  if (process.env.RESEND_API_KEY?.trim()) {
+    await sendViaResend(message)
+    return
+  }
+
   const smtp = getTransport()
 
   if (!smtp) {
